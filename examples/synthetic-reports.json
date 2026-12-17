@@ -1,20 +1,45 @@
 {
-  "description": "Synthetic reports for demonstrating the interface without API keys or personal data. Questions, sources, dates, texts and links are fictional (example.org); they are not real fact-checks. Load them with: npm run seed:demo",
+  "description": "Synthetic reports in the v1.1.0 format, for demonstrating the interface without API keys or personal data. Questions, sources, dates, texts and links are fictional (example.org); they are not real fact-checks. Each source has an id (F = fact-check, N = news) and the relevance label assigned by the model; reasons cite source ids; irrelevant items are kept in the record but hidden in the interface. Load them with: npm run seed:demo",
   "reports": [
     {
       "question": "Chá de alho com limão cura a gripe em um dia?",
       "type": "TEXTO",
       "result": {
+        "status": "ok",
         "inputType": "texto",
         "verdict": "provavelmente_falso",
-        "confidence": 0.85,
         "summary": "[Exemplo sintético] A alegação é provavelmente falsa: a checagem fictícia da Agência Exemplo de Checagem (02/11/2026) e a reportagem fictícia do Jornal Exemplo (05/11/2026) explicam que nenhum chá cura a gripe.",
         "reasons": [
-          "A Agência Exemplo de Checagem (fonte fictícia) classificou como falsa, em 02/11/2026, a mensagem que promete curar a gripe em 24 horas com chá de alho e limão.",
-          "O Jornal Exemplo (fonte fictícia) publicou em 05/11/2026 entrevista com uma infectologista: a gripe é causada pelo vírus influenza, e bebidas caseiras podem aliviar o desconforto, mas não eliminam o vírus.",
-          "Nenhuma das fontes do exemplo descreve estudo que mostre cura da gripe com alho ou limão."
+          {
+            "text": "A Agência Exemplo de Checagem (fonte fictícia) classificou como falsa, em 02/11/2026, a mensagem que promete curar a gripe em 24 horas com chá de alho e limão.",
+            "sources": [
+              "F1"
+            ]
+          },
+          {
+            "text": "O Jornal Exemplo (fonte fictícia) publicou em 05/11/2026 entrevista com uma infectologista: a gripe é causada pelo vírus influenza, e bebidas caseiras podem aliviar o desconforto, mas não eliminam o vírus.",
+            "sources": [
+              "N1"
+            ]
+          },
+          {
+            "text": "Nenhuma das fontes do exemplo descreve estudo que mostre cura da gripe com alho ou limão.",
+            "sources": [
+              "F1",
+              "N1"
+            ]
+          }
         ],
         "reply": "Este relatório é um exemplo sintético, criado para demonstrar a interface; as fontes e os links são fictícios. Na situação simulada, uma mensagem afirma que chá de alho com limão cura a gripe em um dia. As duas fontes do exemplo dizem o contrário: a gripe é uma infecção viral, e chás podem trazer conforto, mas não a curam. A vacina anual é o que previne as formas graves, e quem tiver falta de ar, febre persistente ou piora dos sintomas deve procurar atendimento de saúde.",
+        "downgraded": false,
+        "evidence": {
+          "level": "checagem_da_alegacao",
+          "factChecks": 2,
+          "factChecksRelevant": 1,
+          "news": 2,
+          "newsRelevant": 1
+        },
+        "claimText": "Chá de alho com limão cura a gripe em um dia.",
         "claimQuery": "chá de alho limão gripe",
         "factChecks": [
           {
@@ -31,7 +56,27 @@
                 "domain": "example.org",
                 "recencyScore": 1
               }
-            ]
+            ],
+            "id": "F1",
+            "relevance": "mesma_alegacao"
+          },
+          {
+            "text": "A vacina da gripe contém coronavírus",
+            "claimant": "Mensagem em rede social (exemplo)",
+            "claimDate": "2020-04-08",
+            "reviews": [
+              {
+                "publisher": "Agência Exemplo de Checagem",
+                "title": "É falso que a vacina da gripe contenha coronavírus",
+                "textualRating": "Falso",
+                "url": "https://example.org/checagem/vacina-gripe-coronavirus",
+                "reviewDate": "2020-04-10",
+                "domain": "example.org",
+                "recencyScore": 0.05
+              }
+            ],
+            "id": "F2",
+            "relevance": "irrelevante"
           }
         ],
         "recentNews": [
@@ -41,25 +86,62 @@
             "pubDate": "Thu, 05 Nov 2026 10:00:00 GMT",
             "source": "Jornal Exemplo",
             "sourceDomain": "example.org",
-            "recencyScore": 1
+            "recencyScore": 1,
+            "id": "N1",
+            "relevance": "relacionada"
+          },
+          {
+            "title": "Gripe sazonal: Portugal reforça vacinação nos centros de saúde",
+            "link": "https://example.org/noticias/portugal-gripe",
+            "pubDate": "Wed, 04 Nov 2026 09:00:00 GMT",
+            "source": "Diário Exemplo (Portugal)",
+            "sourceDomain": "example.org",
+            "recencyScore": 0.9,
+            "id": "N2",
+            "relevance": "irrelevante"
           }
-        ]
+        ],
+        "meta": {
+          "model": "exemplo",
+          "appVersion": "1.1.0",
+          "sourceErrors": []
+        }
       }
     },
     {
       "question": "O posto de saúde do bairro vai vacinar contra a gripe neste sábado?",
       "type": "TEXTO",
       "result": {
+        "status": "ok",
         "inputType": "texto",
         "verdict": "nao_verificado",
-        "confidence": 0.4,
         "summary": "[Exemplo sintético] Não foi possível verificar: as fontes do exemplo não trazem informação sobre vacinação contra a gripe nesse posto de saúde neste sábado.",
         "reasons": [
-          "Nenhuma checagem do exemplo trata de vacinação nesse posto de saúde.",
-          "A única notícia do exemplo (Jornal Exemplo, fonte fictícia, 10/11/2026) fala da campanha nacional, sem datas por bairro.",
-          "Datas e locais de vacinação são definidos pela Secretaria Municipal de Saúde, que é a fonte adequada para confirmar."
+          {
+            "text": "Nenhuma checagem do exemplo trata de vacinação nesse posto de saúde.",
+            "sources": []
+          },
+          {
+            "text": "A única notícia do exemplo (Jornal Exemplo, fonte fictícia, 10/11/2026) fala da campanha nacional, sem datas por bairro.",
+            "sources": [
+              "N1"
+            ]
+          },
+          {
+            "text": "Datas e locais de vacinação são definidos pela Secretaria Municipal de Saúde, que é a fonte adequada para confirmar.",
+            "sources": []
+          }
         ],
         "reply": "Este relatório é um exemplo sintético, criado para demonstrar a interface; as fontes e os links são fictícios. A pergunta trata de um evento local que as fontes do exemplo não cobrem, por isso o resultado é \"não verificado\", e não \"falso\". Para saber se haverá vacinação no sábado, confirme com o posto de saúde ou com a Secretaria Municipal de Saúde, pelos canais oficiais.",
+        "downgraded": false,
+        "evidence": {
+          "level": "noticias",
+          "factChecks": 0,
+          "factChecksRelevant": 0,
+          "news": 1,
+          "newsRelevant": 1
+        },
+        "claimText": "O posto de saúde do bairro vai vacinar contra a gripe neste sábado.",
         "claimQuery": "vacinação gripe posto de saúde sábado",
         "factChecks": [],
         "recentNews": [
@@ -69,25 +151,57 @@
             "pubDate": "Tue, 10 Nov 2026 09:00:00 GMT",
             "source": "Jornal Exemplo",
             "sourceDomain": "example.org",
-            "recencyScore": 1
+            "recencyScore": 1,
+            "id": "N1",
+            "relevance": "relacionada"
           }
-        ]
+        ],
+        "meta": {
+          "model": "exemplo",
+          "appVersion": "1.1.0",
+          "sourceErrors": []
+        }
       }
     },
     {
       "question": "Lavar as mãos com água e sabão ajuda a evitar doenças?",
       "type": "TEXTO",
       "result": {
+        "status": "ok",
         "inputType": "texto",
         "verdict": "provavelmente_verdadeiro",
-        "confidence": 0.9,
         "summary": "[Exemplo sintético] Provavelmente verdadeiro: as fontes do exemplo concordam que lavar as mãos com água e sabão reduz a transmissão de várias infecções.",
         "reasons": [
-          "A Agência Exemplo de Checagem (fonte fictícia) classificou como verdadeira, em 20/10/2026, a afirmação de que lavar as mãos ajuda a prevenir doenças.",
-          "O Jornal Exemplo (fonte fictícia) noticiou em 15/10/2026 a recomendação de lavar as mãos por pelo menos 20 segundos, sobretudo antes de comer e depois de usar o banheiro.",
-          "As duas fontes do exemplo descrevem a lavagem das mãos como medida simples contra diarreias e infecções respiratórias."
+          {
+            "text": "A Agência Exemplo de Checagem (fonte fictícia) classificou como verdadeira, em 20/10/2026, a afirmação de que lavar as mãos ajuda a prevenir doenças.",
+            "sources": [
+              "F1"
+            ]
+          },
+          {
+            "text": "O Jornal Exemplo (fonte fictícia) noticiou em 15/10/2026 a recomendação de lavar as mãos por pelo menos 20 segundos, sobretudo antes de comer e depois de usar o banheiro.",
+            "sources": [
+              "N1"
+            ]
+          },
+          {
+            "text": "As duas fontes do exemplo descrevem a lavagem das mãos como medida simples contra diarreias e infecções respiratórias.",
+            "sources": [
+              "F1",
+              "N1"
+            ]
+          }
         ],
         "reply": "Este relatório é um exemplo sintético, criado para demonstrar a interface; as fontes e os links são fictícios. A afirmação é consistente com as fontes do exemplo: lavar as mãos com água e sabão ajuda a evitar a transmissão de várias doenças. A recomendação prática é lavar as mãos por pelo menos 20 segundos antes de comer, antes de cuidar de crianças e depois de usar o banheiro.",
+        "downgraded": false,
+        "evidence": {
+          "level": "checagem_da_alegacao",
+          "factChecks": 1,
+          "factChecksRelevant": 1,
+          "news": 1,
+          "newsRelevant": 1
+        },
+        "claimText": "Lavar as mãos com água e sabão ajuda a evitar doenças.",
         "claimQuery": "lavar as mãos previne doenças",
         "factChecks": [
           {
@@ -104,7 +218,9 @@
                 "domain": "example.org",
                 "recencyScore": 1
               }
-            ]
+            ],
+            "id": "F1",
+            "relevance": "mesma_alegacao"
           }
         ],
         "recentNews": [
@@ -114,9 +230,16 @@
             "pubDate": "Thu, 15 Oct 2026 08:00:00 GMT",
             "source": "Jornal Exemplo",
             "sourceDomain": "example.org",
-            "recencyScore": 1
+            "recencyScore": 1,
+            "id": "N1",
+            "relevance": "relacionada"
           }
-        ]
+        ],
+        "meta": {
+          "model": "exemplo",
+          "appVersion": "1.1.0",
+          "sourceErrors": []
+        }
       }
     }
   ]
