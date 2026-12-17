@@ -22,6 +22,11 @@ Ratings that fit none of the labels (satire, "too early to tell", "unsupported",
 are left out. The server then draws the same number of claims per label (`--per-class`, default 40) with a fixed
 seed (`--seed`, default 2026). Each claim also gets a health topic (`topicOf`), used in the analysis by category.
 
+For the article, a first set of 122 claims (tag `v110b`) served as a development set: it exposed problems that
+were fixed before release. The results reported come from a second set drawn afterwards with another seed and
+without the claims of the first (`excludeTags`), so the fixes were not tuned on it. The first set was also
+checked again with the released version, for comparison.
+
 ## 2. Two conditions
 
 `node eval/run.js run <tag>` checks every claim twice, as plain text, with the deployed pipeline:
