@@ -23,8 +23,9 @@ function schemaReady() {
     const db = new Database(DB_PATH, { readonly: true, fileMustExist: true });
     const users = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'users'").get();
     const columns = db.prepare("PRAGMA table_info(history)").all().map((c) => c.name);
+    const userCols = db.prepare("PRAGMA table_info(users)").all().map((c) => c.name);
     db.close();
-    return Boolean(users) && columns.includes("result_json");
+    return Boolean(users) && columns.includes("repeat_count") && userCols.includes("consent_at");
   } catch (_) {
     return false;
   }
@@ -56,10 +57,15 @@ async function main() {
 
   let user = db.prepare("SELECT id FROM users WHERE email = ?").get(DEMO.email);
   if (!user) {
+    const now = new Date().toISOString();
     const info = db
-      .prepare("INSERT INTO users (name, email, password_hash, plan, created_at) VALUES (?, ?, ?, ?, ?)")
-      .run(DEMO.name, DEMO.email, bcrypt.hashSync(DEMO.password, 10), "ilimitado", new Date().toISOString());
+      .prepare("INSERT INTO users (name, email, password_hash, plan, created_at, consent_at, consent_version) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(DEMO.name, DEMO.email, bcrypt.hashSync(DEMO.password, 10), "ilimitado", now, now, "demo");
     user = { id: info.lastInsertRowid };
+  } else {
+    // a conta de demonstração já aceita o aviso de privacidade (não há dados reais)
+    db.prepare("UPDATE users SET consent_at = COALESCE(consent_at, ?), consent_version = COALESCE(consent_version, 'demo') WHERE id = ?")
+      .run(new Date().toISOString(), user.id);
   }
 
   const insert = db.prepare(

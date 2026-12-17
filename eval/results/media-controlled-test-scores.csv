@@ -1,0 +1,29 @@
+﻿path,label,variant,score,flagged,exif,indicators
+imgs/A_astronauta.png,authentic,original,1,1,0,EXIF Gradiente Bordas Suavidade RGB Mãos_Anomalas Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia Formato
+imgs/A_astronauta.png,authentic,jpeg75,1,1,0,EXIF Gradiente Bordas Suavidade RGB Mãos_Anomalas Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia Repetição
+imgs/A_astronauta.png,authentic,messaging,1,1,0,EXIF Gradiente Bordas Suavidade RGB Mãos_Anomalas Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia Repetição
+imgs/A_astronauta.png,authentic,screenshot,1,1,0,EXIF Gradiente Bordas Suavidade Mãos_Anomalas Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia Repetição Formato
+imgs/A_cafe.png,authentic,original,1,1,0,EXIF Gradiente Bordas Suavidade RGB Mãos_Anomalas Reflexos_Perfeitos Patches Bordas_Anomalas Saturação Banding Entropia Formato
+imgs/A_cafe.png,authentic,jpeg75,1,1,0,EXIF Gradiente Bordas Suavidade Mãos_Anomalas Reflexos_Perfeitos Patches Bordas_Anomalas Saturação Banding Entropia
+imgs/A_cafe.png,authentic,messaging,1,1,0,EXIF Gradiente Bordas Suavidade Mãos_Anomalas Reflexos_Perfeitos Patches Bordas_Anomalas Saturação Banding Entropia
+imgs/A_cafe.png,authentic,screenshot,1,1,0,EXIF Gradiente Bordas Suavidade Mãos_Anomalas Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia Repetição Formato
+imgs/A_foguete.jpg,authentic,original,1,1,0,EXIF Gradiente Bordas Suavidade Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia Repetição
+imgs/A_foguete.jpg,authentic,jpeg75,1,1,0,EXIF Gradiente Bordas Suavidade Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia Repetição
+imgs/A_foguete.jpg,authentic,messaging,1,1,0,EXIF Gradiente Bordas Suavidade Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia Repetição
+imgs/A_foguete.jpg,authentic,screenshot,1,1,0,EXIF Gradiente Bordas Suavidade Reflexos_Perfeitos Patches Banding Entropia Repetição Formato
+imgs/A_gato.png,authentic,original,1,1,0,EXIF Gradiente Bordas Suavidade RGB Mãos_Anomalas Patches Bordas_Anomalas Banding Entropia Formato
+imgs/A_gato.png,authentic,jpeg75,1,1,0,EXIF Gradiente Bordas Suavidade RGB Mãos_Anomalas Patches Bordas_Anomalas Banding Entropia
+imgs/A_gato.png,authentic,messaging,1,1,0,EXIF Gradiente Bordas Suavidade RGB Mãos_Anomalas Patches Bordas_Anomalas Banding Entropia
+imgs/A_gato.png,authentic,screenshot,1,1,0,EXIF Gradiente Bordas Suavidade Mãos_Anomalas Reflexos_Perfeitos Patches Banding Entropia Repetição Formato
+imgs/A_histologia.png,authentic,original,0.97,1,0,EXIF Bordas Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia Formato
+imgs/A_histologia.png,authentic,jpeg75,0.87,1,0,EXIF Bordas Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia
+imgs/A_histologia.png,authentic,messaging,0.87,1,0,EXIF Bordas Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia
+imgs/A_histologia.png,authentic,screenshot,1,1,0,EXIF Gradiente Bordas Suavidade Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia Repetição Formato
+imgs/A_hubble.jpg,authentic,original,1,1,1,Gradiente Bordas Suavidade RGB Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia
+imgs/A_hubble.jpg,authentic,jpeg75,1,1,0,EXIF Gradiente Bordas Suavidade RGB Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia
+imgs/A_hubble.jpg,authentic,messaging,1,1,0,EXIF Gradiente Bordas Suavidade RGB Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia
+imgs/A_hubble.jpg,authentic,screenshot,1,1,0,EXIF Gradiente Bordas Suavidade RGB Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia Repetição Formato
+imgs/A_retina.jpg,authentic,original,1,1,0,EXIF Gradiente Bordas Suavidade Mãos_Anomalas Reflexos_Perfeitos Patches Bordas_Anomalas Saturação Banding Entropia Repetição
+imgs/A_retina.jpg,authentic,jpeg75,1,1,0,EXIF Gradiente Bordas Suavidade Mãos_Anomalas Reflexos_Perfeitos Patches Bordas_Anomalas Saturação Banding Entropia Repetição
+imgs/A_retina.jpg,authentic,messaging,1,1,0,EXIF Gradiente Bordas Suavidade Mãos_Anomalas Reflexos_Perfeitos Patches Bordas_Anomalas Saturação Banding Entropia Repetição
+imgs/A_retina.jpg,authentic,screenshot,1,1,0,EXIF Gradiente Bordas Suavidade Mãos_Anomalas Reflexos_Perfeitos Patches Bordas_Anomalas Banding Entropia Repetição Formato

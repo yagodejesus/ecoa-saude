@@ -1,0 +1,73 @@
+{
+  "threshold": 0.68,
+  "metrics": {
+    "original": {
+      "authentic": 7,
+      "generated": 0,
+      "auc": null,
+      "falsePositiveRate": 1,
+      "truePositiveRate": null,
+      "authenticScores": [
+        1,
+        1,
+        1,
+        1,
+        0.97,
+        1,
+        1
+      ],
+      "generatedScores": []
+    },
+    "jpeg75": {
+      "authentic": 7,
+      "generated": 0,
+      "auc": null,
+      "falsePositiveRate": 1,
+      "truePositiveRate": null,
+      "authenticScores": [
+        1,
+        1,
+        1,
+        1,
+        0.87,
+        1,
+        1
+      ],
+      "generatedScores": []
+    },
+    "messaging": {
+      "authentic": 7,
+      "generated": 0,
+      "auc": null,
+      "falsePositiveRate": 1,
+      "truePositiveRate": null,
+      "authenticScores": [
+        1,
+        1,
+        1,
+        1,
+        0.87,
+        1,
+        1
+      ],
+      "generatedScores": []
+    },
+    "screenshot": {
+      "authentic": 7,
+      "generated": 0,
+      "auc": null,
+      "falsePositiveRate": 1,
+      "truePositiveRate": null,
+      "authenticScores": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "generatedScores": []
+    }
+  }
+}
