@@ -50,6 +50,9 @@ test("stratified selection is reproducible and drops duplicates", () => {
   assert.equal(a.items.length, 3);
   assert.deepEqual(a.available, { false: 2, misleading: 1, true: 1 });
   assert.equal(a.dropped.duplicate, 1);
+  const held = ev.selectClaims(raw, { perClass: 5, seed: 3, excludeUrls: ["https://aosfatos.org/c"] });
+  assert.equal(held.dropped.excluded, 1);
+  assert.ok(!held.items.some((x) => x.url.endsWith("/c")));
 });
 
 test("Cohen's kappa and Wilson interval", () => {

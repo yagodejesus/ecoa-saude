@@ -21,14 +21,15 @@ prompts are in Brazilian Portuguese.
    the message is ambiguous (a single word, a question with several readings), the person is asked to confirm
    or rewrite the claim before anything is searched.
 2. **Retrieval.** The server searches the [Google Fact Check Tools API](https://developers.google.com/fact-check/tools/api)
-   (ClaimReview records of fact-checking agencies, `pt-BR`) and Google News (RSS, Brazil). For links, the page
-   text is extracted with Cheerio.
+   (ClaimReview records of fact-checking agencies, `pt-BR`) with both the query and the claim itself, and Google
+   News (RSS, Brazil) with the query. For links, the page text is extracted with Cheerio.
 3. **Relevance.** A second model call receives the claim and the first 8 fact-checks and 12 news items, each
    with an identifier (F1…F8, N1…N12), and labels every item as *same claim*, *related* or *irrelevant*. Items
    judged irrelevant, or left without a label, go no further. If no relevant item remains, the answer is *not
    verified* and no verdict is requested: missing coverage is not treated as evidence that a claim is false.
 4. **Verdict.** A third call receives only the relevant items and writes a verdict and reasons; each reason lists
-   the identifiers of the items that support it.
+   the identifiers of the items that support it. When an agency checked the same claim, the verdict follows its
+   rating (false → probably false; misleading, distorted, exaggerated or out of context → suspicious).
 5. **Checks on the answer.** Citations to unknown items are dropped. A verdict other than *not verified* that
    cites no relevant item is changed to *not verified* (the model's original answer is kept for research).
 5. **Report.** The interface shows the verdict, the claim that was checked, a description of the evidence
@@ -236,15 +237,17 @@ O servidor é uma aplicação Node.js/Express ([app.js](app.js), com a avaliaç�
    consulta de busca. Se a mensagem for ambígua (uma palavra solta, uma pergunta com várias leituras), a pessoa
    confirma ou reescreve a alegação antes da busca.
 2. **Busca.** O servidor consulta a [Google Fact Check Tools API](https://developers.google.com/fact-check/tools/api)
-   (registros ClaimReview das agências de checagem, `pt-BR`) e o Google Notícias (RSS, Brasil). Em links, o texto
-   da página é extraído com Cheerio.
+   (registros ClaimReview das agências de checagem, `pt-BR`) com a consulta e com a própria alegação, e o Google
+   Notícias (RSS, Brasil) com a consulta. Em links, o texto da página é extraído com Cheerio.
 3. **Relevância.** Uma segunda chamada ao modelo recebe a alegação e as 8 primeiras checagens e 12 notícias, cada
    uma com um identificador (F1…F8, N1…N12), e classifica cada item como *mesma alegação*, *relacionada* ou
    *irrelevante*. Itens irrelevantes, ou sem rótulo, não seguem adiante. Se nenhum item relevante sobrar, a
    resposta é *não verificado* e nenhum veredito é pedido: a falta de cobertura não é tratada como evidência de
    que a alegação seja falsa.
 4. **Veredito.** Uma terceira chamada recebe só os itens relevantes e escreve o veredito e os motivos; cada motivo
-   lista os identificadores dos itens que o sustentam.
+   lista os identificadores dos itens que o sustentam. Quando uma agência checou a mesma alegação, o veredito
+   segue a classificação dela (falso → provavelmente falso; enganoso, distorcido, exagerado ou sem contexto →
+   suspeito).
 5. **Verificações da resposta.** Citações a itens desconhecidos são descartadas. Um veredito diferente de *não
    verificado* que não cite nenhum item relevante vira *não verificado* (a resposta original do modelo fica
    guardada para pesquisa).

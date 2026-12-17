@@ -382,6 +382,13 @@ test("evaluation harness: claim set, two conditions, metrics and annotation samp
   assert.equal(r.status, 201, r.text);
   assert.equal(r.json.items, 3);
 
+  // a held-out set leaves out the claims of the first one
+  r = await api("POST", "/api/eval/dataset", { tag: "t3", perClass: 5, queries: ["gripe"], maxPages: 1, excludeTags: ["t1"] }, { token: adminToken });
+  assert.equal(r.status, 202, r.text);
+  const st3 = await wait("/api/eval/status/t3", (j) => j.dataset?.state !== "building");
+  assert.equal(st3.dataset.items, 0);
+  assert.equal(st3.dataset.info.dropped.excluded, 3);
+
   r = await api("GET", "/api/eval/annotation/t1?claims=4", null, { token: adminToken });
   assert.equal(r.status, 200, r.text);
   assert.ok(r.json.relevance.length > 0 && r.json.support.length > 0);
