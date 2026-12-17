@@ -859,11 +859,11 @@ async function buildClaimQuery(inputText, images=[], trace=null) {
   const r = await llmJson({
     prompt: `Analise o conteúdo abaixo (e imagens, se houver) e extraia:
 
-1. "claim": a alegação factual CENTRAL e verificável, reescrita como uma frase clara e completa (quem, o quê, quando, onde). Se houver várias, escolha a mais importante/verificável. Mantenha o sentido da mensagem: se a pessoa pergunta se X é verdade, a alegação é X, e não a negação de X.
+1. "claim": a alegação factual CENTRAL e verificável, reescrita como uma frase clara e completa (quem, o quê, quando, onde). Se houver várias, escolha a mais importante/verificável. Mantenha o sentido da mensagem: se a pessoa pergunta se X é verdade, a alegação é X, e não a negação de X. Se a mensagem for ambígua, escreva a leitura mais provável como uma frase afirmativa (por exemplo, "A vacina da gripe causa gripe."), nunca um comentário sobre a mensagem; se nenhuma leitura for possível, deixe "".
 2. "query": termos de busca de 2 a 6 palavras, em português, usando os NOMES PRÓPRIOS e substantivos que apareceriam em manchetes de notícias sobre isso (nada de palavras vazias como "notícia", "verdade", "aconteceu").
 3. "is_dynamic": true se a alegação envolve eventos em andamento, pessoas vivas, política atual, esportes recentes ou qualquer coisa que muda com o tempo; false para fatos históricos/científicos estáveis.
 4. "ambiguous": true se a mensagem não traz uma alegação verificável clara: só um tema ou expressão solta (por exemplo, "vacina" ou "chá de boldo"), mais de uma leitura possível, ou uma pergunta aberta que não afirma nada; false se a alegação está clara.
-5. "clarification": se "ambiguous" for true, uma pergunta curta, em português simples, para a pessoa confirmar o que quer verificar; senão, "".
+5. "clarification": se "ambiguous" for true, uma pergunta curta, em português simples, que proponha a leitura do item 1 (por exemplo, "Você quer saber se a vacina da gripe causa gripe?"); se não houver leitura possível, pergunte o que a pessoa quer verificar. Se "ambiguous" for false, "".
 
 Retorne JSON: { "claim": "...", "query": "...", "is_dynamic": true, "ambiguous": false, "clarification": "" }
 
