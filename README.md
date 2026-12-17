@@ -6,35 +6,77 @@
 
 ## English
 
-A **fact-checking** platform for text, links, images and videos, with an experimental **screening for AI-generated images**. Users submit content and get a verdict (likely false, suspicious, unverified or likely true), with an explanation, related fact-checks and recent news on the topic.
+An open-source assistant for checking **health misinformation in Brazilian Portuguese**. A person sends a
+message, a link, an image or a video. The system extracts the claim, looks for professional fact-checks and
+news about it, and returns a verdict (likely false, suspicious, not verified or likely true) with a description
+of the evidence found and reasons that cite their sources.
 
-The project is a single-file Node.js/Express server ([app.js](app.js)) that serves the web interface and a REST API for the mobile app. The interface and prompts are in Brazilian Portuguese.
+The server is a Node.js/Express application ([app.js](app.js), with the evaluation harness and the media
+screening in [lib/](lib)) that serves the web interface and a REST API for the mobile app. The interface and the
+prompts are in Brazilian Portuguese.
 
-### Features
+### How a check works
 
-- **Text and link checking**: extracts the main claim, gathers evidence and classifies the content with an LLM.
-  - For links, the page is downloaded and its text is extracted with Cheerio.
-  - Evidence comes from the [Google Fact Check Tools API](https://developers.google.com/fact-check/tools/api) and Google News (RSS, pt-BR).
-- **AI detection in images**: heuristic analysis using several techniques (EXIF metadata, gradients, bloom/halo, contrast, lighting, artifacts, edges, banding, entropy, format, etc.), with a heatmap and a per-technique breakdown.
-- **Video analysis**: extracts frames with FFmpeg, runs AI detection on each one and, if Whisper is configured, transcribes the audio for fact-checking.
-- **User accounts**: sign-up, login, password recovery by e-mail, profile editing, password change and account deletion.
-- **Per-user history**: stores the last 20 checks with the full result, so they can be reopened without running the analysis again.
-- **Admin panel** (`/admin`): metrics, activity log, push notifications (Expo) and CSV data export.
-- **Mobile API** (`/api/*`): Bearer token authentication and the same features as the web version.
+1. **Claim extraction.** A language model rewrites the message as one verifiable claim and a search query. If
+   the message is ambiguous (a single word, a question with several readings), the person is asked to confirm
+   or rewrite the claim before anything is searched.
+2. **Retrieval.** The server searches the [Google Fact Check Tools API](https://developers.google.com/fact-check/tools/api)
+   (ClaimReview records of fact-checking agencies, `pt-BR`) and Google News (RSS, Brazil). For links, the page
+   text is extracted with Cheerio.
+3. **Verdict.** A second model call receives the claim and the first 8 fact-checks and 12 news items, each with
+   an identifier (F1…F8, N1…N12). It labels every item as *same claim*, *related* or *irrelevant*, and writes a
+   verdict and reasons; each reason lists the identifiers of the items that support it.
+4. **Checks on the answer.** Citations to unknown or irrelevant items are dropped. A verdict other than *not
+   verified* that cites no relevant item is changed to *not verified* (the model's original answer is kept for
+   research). Missing coverage is not treated as evidence that a claim is false.
+5. **Report.** The interface shows the verdict, the claim that was checked, a description of the evidence
+   instead of a confidence percentage (there is a fact-check of this claim; there are fact-checks of similar
+   claims; there is only news on the subject; insufficient evidence), the reasons with their sources and only the items judged relevant
+   (the number of hidden items is shown).
 
-### LLM
+Images are checked through their caption and visible text (the model receives up to six images at low detail);
+videos through the transcript of their audio (with [whisper.cpp](https://github.com/ggerganov/whisper.cpp)) and
+a few frames.
 
-The app picks the model as follows:
+**Media screening.** Earlier versions showed an "AI-generated" label and a percentage computed by 22 hand-made
+image indicators. A controlled test found that these indicators give authentic photographs the highest score
+([eval/README.md](eval/README.md#5-media-screening)), so since v1.1.0 the interface shows no label or score:
+only a texture map, with a note that it does not show how an image was made, that an AI-made image is not
+necessarily false and that an authentic photo can accompany a false claim. The raw values are returned by the
+API only when `MEDIA_SCREENING_RESEARCH=true`, for evaluation.
 
-1. If `OPENAI_API_KEY` is set, it uses OpenAI (default: `gpt-4o-mini`).
-2. Otherwise, it uses a local [Ollama](https://ollama.com) instance (default: `gemma3` at `http://localhost:11434`).
+### What is sent to the language model
+
+- With OpenAI: the text of the message (or the text extracted from the link, up to 5,000 characters), up to six
+  images at low detail, and the metadata of the retrieved evidence: for fact-checks, the claim checked, its
+  author, the rating, the agency, the title and the date; for news, the headline, the outlet and the date. Full
+  articles are not downloaded. No account data (name, e-mail) is sent. According to OpenAI's API data policy,
+  API data is not used for training by default and may be kept for up to 30 days for abuse monitoring.
+- With Ollama, everything stays on the server. The default model `gemma3` (4B parameters, 3.3 GB download)
+  needs about 4 GB of memory with 4-bit quantization; `gemma3:12b` (8.1 GB) gives better answers on a machine
+  with more memory. Ollama 0.6 or later is required.
+
+### Privacy and research data
+
+- Sign-up requires accepting the privacy notice (`/privacidade`); research use of anonymised records is a
+  separate, optional choice. Accounts created before v1.1.0 are asked to accept the notice at the next sign-in.
+- Each check writes a research record (`check_events`) **without the message text**: channel, input type,
+  status, verdict, evidence level, number of items retrieved and judged relevant, whether the check repeated an
+  earlier one, whether the guard changed the verdict, duration, model, tokens and service failures. Records are
+  linked to a random identifier, not to the account, and only those of people who agreed to research use are
+  exported for research (`/admin/exportar/pesquisa-anonima`).
+- The history keeps one entry per message: checking the same text again updates the date and a repeat counter.
+  People can delete entries or their whole account; deleting the account also deletes tokens and password-reset
+  links and anonymises the activity log.
+- The activity log stores no message text, keeps IP addresses truncated (/24 for IPv4, /48 for IPv6) and is
+  deleted after `ACTIVITY_LOG_RETENTION_DAYS` (180 by default).
 
 ### Requirements
 
 - Node.js **22.x**
-- FFmpeg: bundled via `ffmpeg-static`; if unavailable, the app falls back to `ffmpeg` on the PATH
+- FFmpeg: bundled via `ffmpeg-static`; if unavailable, the app uses `ffmpeg` on the PATH
 - Optional: Ollama, if you are not using OpenAI
-- Optional: [whisper.cpp](https://github.com/ggerganov/whisper.cpp) to transcribe video audio
+- Optional: whisper.cpp, to transcribe video audio
 
 ### Running locally
 
@@ -44,24 +86,25 @@ cd ecoa-saude
 npm install
 ```
 
-Copy `.env.example` to `.env`, fill in the values (see the variables below) and start the server:
+Copy `.env.example` to `.env`, fill in the values (see below) and start the server:
 
 ```bash
 npm start
 ```
 
-Open `http://localhost:3000`. The SQLite database (`verifacts.db`) is created automatically on first run.
+Open `http://localhost:3000`. The SQLite database (`verifacts.db`) is created on first run.
 
 ### Environment variables
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `PORT` | `3000` | Server port |
-| `NODE_ENV` | — | Set to `production` in production (secure cookies and configuration warnings) |
+| `NODE_ENV` | — | `production` in production (secure cookies and configuration warnings) |
 | `APP_URL` | `http://localhost:PORT` | Public URL, used in password reset links |
 | `SESSION_SECRET` | dev value | **Required in production.** Session secret |
 | `DB_PATH` | `./verifacts.db` | SQLite database path |
-| `ADMIN_EMAILS` | — | Comma-separated e-mails with access to `/admin` |
+| `ADMIN_EMAILS` | — | Comma-separated e-mails with access to `/admin` and to the evaluation routes |
+| `CONTACT_EMAIL` | — | Contact address shown in the privacy notice |
 | `OPENAI_API_KEY` | — | OpenAI key. Without it, the app uses Ollama |
 | `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI model |
 | `OLLAMA_HOST` | `http://localhost:11434` | Ollama address |
@@ -69,42 +112,53 @@ Open `http://localhost:3000`. The SQLite database (`verifacts.db`) is created au
 | `GOOGLE_FACTCHECK_API_KEY` | — | Google Fact Check Tools API key |
 | `FACTCHECK_API_URL` | Google endpoint | Fact Check Tools API address (the tests point it to a simulated service) |
 | `NEWS_RSS_URL` | `https://news.google.com/rss/search` | News search address (the tests point it to a simulated feed) |
-| `MAX_NEWS_ITEMS` | `15` | Maximum news items fetched per check |
+| `MAX_NEWS_ITEMS` | `15` | Maximum news items fetched per check (the model receives up to 12) |
 | `MAX_SCRAPED_CHARS` | `5000` | Character limit extracted from a link |
 | `MAX_VIDEO_FRAMES` | `6` | Maximum frames analyzed per video |
 | `FRAME_INTERVAL_SECONDS` | `8` | Interval between extracted frames |
-| `WHISPER_COMMAND` | — | whisper.cpp executable |
-| `WHISPER_MODEL` | — | Path to the Whisper model |
+| `WHISPER_COMMAND` / `WHISPER_MODEL` | — | whisper.cpp executable and model |
+| `MEDIA_SCREENING_RESEARCH` | `false` | `true` returns the raw media screening values in the API, for research |
+| `ACTIVITY_LOG_RETENTION_DAYS` | `180` | Days the activity log is kept |
+| `EVAL_PRICE_IN_PER_M` / `EVAL_PRICE_OUT_PER_M` | `0.15` / `0.60` | US$ per million tokens, used only to estimate costs in the evaluation |
 | `TEMP_DIR` | `./tmp` | Folder for temporary files and uploads |
 | `SMTP_HOST` / `SMTP_PORT` | — / `587` | SMTP server for password recovery e-mails |
-| `SMTP_USER` / `SMTP_PASS` | — | SMTP credentials |
-| `SMTP_FROM` | `SMTP_USER` | Sender address |
+| `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | — | SMTP credentials and sender |
 
-Without SMTP, the password reset link is printed to the server log.
-
-Minimal `.env` example:
-
-```env
-SESSION_SECRET=replace-with-a-long-random-value
-OPENAI_API_KEY=sk-...
-GOOGLE_FACTCHECK_API_KEY=...
-ADMIN_EMAILS=admin@example.com
-```
+Without SMTP, the password reset link is printed in the server log.
 
 ### Deploying to Railway
 
 1. Create a service from this repository; the start command is `npm start`.
 2. Set the environment variables, at least `NODE_ENV=production`, `SESSION_SECRET` and `APP_URL`.
-3. Mount a **Volume** (for example at `/data`) and set `DB_PATH=/data/verifacts.db`. Without it, the database is wiped on every deploy.
-4. Use `GET /health` as the health check.
+3. Mount a **Volume** (for example at `/data`) and set `DB_PATH=/data/verifacts.db`. Without it, the database is
+   wiped on every deploy.
+4. Use `GET /health` as the health check (it returns the version).
+5. After each deploy, run the live-services check (below) against the deployed server.
 
-### Tests
+### Tests and checks
 
-`npm test` runs a smoke test ([test/smoke.test.js](test/smoke.test.js)). It starts the server with simulated versions of the language model, the Fact Check Tools API and the news feed, creates an account, runs a text check and an image screening, and reopens the stored report. It needs no API keys or network access, and GitHub Actions runs it on every push.
+- `npm test` runs the automated tests ([test/](test)) against simulated versions of the language model, the
+  Fact Check Tools API and the news feed: accounts and consent, text checks with source citations, the guard
+  against verdicts without relevant evidence, the clarification step, repeated checks, model failures, image
+  checks without AI labels, the evaluation harness and the research log (which must not contain message text).
+  No API keys or network access are needed; GitHub Actions runs them on every push.
+- `npm run check:live` checks the real services with the keys in `.env` (model, Fact Check Tools API, news feed
+  and one full check) on a temporary server and database, and saves a report in `eval/results/`. With
+  `ECOA_URL` and `ECOA_TOKEN` (API token of an administrator) it checks a deployed server instead.
+
+### Evaluation
+
+[eval/README.md](eval/README.md) describes the evaluation reported in the article: a set of Portuguese health
+claims rated by Brazilian fact-checkers, checked with and without the agency's own review among the evidence;
+accuracy, coverage, macro-F1, results by topic and by evidence level, retrieval, times, tokens and costs; and the
+annotation of evidence relevance and source support by two annotators
+([eval/annotation-guide.md](eval/annotation-guide.md)).
 
 ### Demo data
 
-`npm run seed:demo` loads three synthetic reports ([examples/synthetic-reports.json](examples/synthetic-reports.json)) for a demo account, so the interface can be explored without API keys or personal data. Then run `npm start` and sign in with `demo@example.org` / `ecoa-demo-2026`. The sources and links in these reports are fictional.
+`npm run seed:demo` loads three synthetic reports ([examples/synthetic-reports.json](examples/synthetic-reports.json))
+for a demo account, so the interface can be explored without API keys or personal data. Then run `npm start` and
+sign in with `demo@example.org` / `ecoa-demo-2026`. The sources and links in these reports are fictional.
 
 ### Mobile API
 
@@ -112,13 +166,14 @@ Every route below, except the authentication ones, requires the `Authorization: 
 
 | Method | Route | Description |
 | --- | --- | --- |
-| `POST` | `/api/auth/register` | Creates an account (`email`, `password`) and returns a token |
+| `POST` | `/api/auth/register` | Creates an account (`email`, `password`, `acceptPrivacy: true`, optional `acceptResearch`) and returns a token |
 | `POST` | `/api/auth/login` | Logs in and returns a token |
+| `POST` | `/api/account/consent` | Records acceptance of the privacy notice (accounts created before v1.1.0) |
 | `GET` | `/api/me` | Current user data |
-| `POST` | `/api/verify` | Checks a text or link (`content`) |
-| `POST` | `/api/verify/image` | Checks an image (multipart, `file` field) |
+| `POST` | `/api/verify` | Checks a text or link (`content`; `confirm: true` after a clarification request) |
+| `POST` | `/api/verify/image` | Checks an image (multipart, `file` field, optional `caption`) |
 | `POST` | `/api/verify/video` | Checks a video (multipart, `file` field) |
-| `GET` | `/api/history` | Lists the history |
+| `GET` | `/api/history` | Lists the history (with `firstCheckedAt` and `repeatCount`) |
 | `GET` | `/api/history/:id/result` | Full result of a history item |
 | `DELETE` | `/api/history/:id` | Removes a history item |
 | `DELETE` | `/api/history` | Clears the history |
@@ -128,20 +183,30 @@ Every route below, except the authentication ones, requires the `Authorization: 
 | `POST` | `/api/account/password` | Changes the password |
 | `POST` | `/api/account/delete` | Deletes the account |
 
-Uploads accept images or videos only, up to 80 MB.
+`/api/verify` answers `status: "needs_clarification"` with a suggested claim when the message is ambiguous, and
+HTTP 503 when the language model fails (no verdict is produced in that case). The result has `verdict`,
+`verdictLabel`, `evidence` (level and counts), `summary`, `reply`, `reasonsDetailed` (text and sources),
+`factChecks` and `news` (with `id` and `relevance`), `downgraded` and `meta` (times, tokens, model and service
+failures). `confidence` is always `null` since v1.1.0. Uploads accept images or videos only, up to 80 MB.
+
+The evaluation routes (`/api/eval/*` and `/admin/eval/*`) are for administrators only; see
+[eval/README.md](eval/README.md).
 
 ### Security
 
-- Passwords hashed with bcrypt.
-- Sessions stored in SQLite, with `httpOnly` cookies.
+- Passwords hashed with bcrypt; sessions stored in SQLite with `httpOnly`, `sameSite=lax` cookies.
 - Per-IP rate limiting on login, sign-up and password recovery.
 - Password reset tokens expire after 1 hour and can only be used once.
 
 ### Limitations
 
-AI detection in images relies on **heuristics**, not a trained model, and can be wrong in both directions. Fact-check verdicts depend on the evidence found and on the LLM used. Treat the results as an aid to verification, not as definitive proof.
+Verdicts depend on what the two sources cover and on the language model; rumours that circulate locally are
+often not covered, and the system then answers *not verified*. The relevance labels are given by the same model
+that writes the verdict. The media screening is not validated and its results are not shown to users. Treat
+the results as an aid to verification, not as proof.
 
-The server is a single file (`app.js`, about 4,100 lines). This keeps deployment simple but couples its parts; splitting it into modules (evidence retrieval, model router, media screening, storage and interface) is planned.
+The main server file is large (`app.js`, about 4,000 lines). This keeps deployment simple but couples its parts;
+splitting it further into modules (retrieval, model router, storage and interface) is planned.
 
 ### How to cite
 
@@ -155,35 +220,80 @@ Distributed under the MIT License. See [LICENSE](LICENSE.txt).
 
 ## Português
 
-Plataforma de **verificação de fatos** em textos, links, imagens e vídeos, com **triagem experimental de imagens geradas por IA**. O usuário envia um conteúdo e recebe um veredito (provavelmente falso, suspeito, não verificado ou provavelmente verdadeiro), com justificativa, checagens de fatos relacionadas e notícias recentes sobre o assunto.
+Assistente de código aberto para checar **desinformação em saúde em português do Brasil**. A pessoa envia uma
+mensagem, um link, uma imagem ou um vídeo. O sistema extrai a alegação, procura checagens profissionais e
+notícias sobre ela e devolve um veredito (provavelmente falso, suspeito, não verificado ou provavelmente
+verdadeiro), com uma descrição das evidências encontradas e motivos que citam suas fontes.
 
-O projeto é um servidor Node.js/Express de arquivo único ([app.js](app.js)) que serve a interface web e uma API REST para o app mobile.
+O servidor é uma aplicação Node.js/Express ([app.js](app.js), com a avaliação e a triagem de mídia em
+[lib/](lib)) que serve a interface web e uma API REST para o app mobile.
 
-### Funcionalidades
+### Como funciona uma checagem
 
-- **Checagem de textos e links**: extrai a alegação principal, busca evidências e classifica o conteúdo com um LLM.
-  - Para links, a página é baixada e o texto é extraído com Cheerio.
-  - Evidências vêm da [Google Fact Check Tools API](https://developers.google.com/fact-check/tools/api) e do Google News (RSS, pt-BR).
-- **Detecção de IA em imagens**: análise heurística com várias técnicas (metadados EXIF, gradientes, bloom/halo, contraste, iluminação, artefatos, bordas, banding, entropia, formato etc.), com mapa de calor e detalhamento de cada técnica.
-- **Análise de vídeos**: extrai frames com FFmpeg, roda a detecção de IA em cada um e, se o Whisper estiver configurado, transcreve o áudio para a checagem.
-- **Contas de usuário**: cadastro, login, recuperação de senha por e-mail, edição de perfil, troca de senha e exclusão de conta.
-- **Histórico por usuário**: guarda as últimas 20 verificações com o resultado completo, para reabrir sem refazer a análise.
-- **Painel administrativo** (`/admin`): métricas, log de atividades, envio de notificações push (Expo) e exportação de dados em CSV.
-- **API mobile** (`/api/*`): autenticação por token Bearer e os mesmos recursos da versão web.
+1. **Extração da alegação.** Um modelo de linguagem reescreve a mensagem como uma alegação verificável e uma
+   consulta de busca. Se a mensagem for ambígua (uma palavra solta, uma pergunta com várias leituras), a pessoa
+   confirma ou reescreve a alegação antes da busca.
+2. **Busca.** O servidor consulta a [Google Fact Check Tools API](https://developers.google.com/fact-check/tools/api)
+   (registros ClaimReview das agências de checagem, `pt-BR`) e o Google Notícias (RSS, Brasil). Em links, o texto
+   da página é extraído com Cheerio.
+3. **Veredito.** Uma segunda chamada ao modelo recebe a alegação e as 8 primeiras checagens e 12 notícias, cada
+   uma com um identificador (F1…F8, N1…N12). Ele classifica cada item como *mesma alegação*, *relacionada* ou
+   *irrelevante* e escreve o veredito e os motivos; cada motivo lista os identificadores dos itens que o
+   sustentam.
+4. **Verificações da resposta.** Citações a itens desconhecidos ou irrelevantes são descartadas. Um veredito
+   diferente de *não verificado* que não cite nenhum item relevante vira *não verificado* (a resposta original
+   do modelo fica guardada para pesquisa). A falta de cobertura não é tratada como evidência de que a alegação
+   seja falsa.
+5. **Relatório.** A interface mostra o veredito, a alegação verificada, uma descrição das evidências no lugar de
+   um percentual de confiança ("Há checagem desta alegação", "Há checagens de alegações parecidas", "Há só
+   notícias sobre o tema" ou "Evidência insuficiente"), os motivos com suas fontes e só os itens considerados relevantes (com o número de
+   itens ocultos).
 
-### LLM
+Imagens são checadas pela legenda e pelo texto visível (o modelo recebe até seis imagens em baixa resolução);
+vídeos, pela transcrição do áudio (com o [whisper.cpp](https://github.com/ggerganov/whisper.cpp)) e por alguns
+quadros.
 
-O app escolhe o modelo assim:
+**Triagem de mídia.** Versões anteriores mostravam um rótulo "gerada por IA" e um percentual calculados por 22
+indicadores de imagem feitos à mão. Um teste controlado mostrou que esses indicadores dão a fotografias
+autênticas o escore máximo ([eval/README.md](eval/README.md#5-media-screening)); por isso, desde a v1.1.0 a
+interface não mostra rótulo nem escore, só um mapa de textura, com o aviso de que ele não mostra como a imagem
+foi feita, de que uma imagem feita por IA não é necessariamente falsa e de que uma foto autêntica pode
+acompanhar uma alegação falsa. Os valores brutos só aparecem na API com `MEDIA_SCREENING_RESEARCH=true`, para
+avaliação.
 
-1. Se `OPENAI_API_KEY` estiver definida, usa a OpenAI (padrão: `gpt-4o-mini`).
-2. Caso contrário, usa o [Ollama](https://ollama.com) local (padrão: `gemma3` em `http://localhost:11434`).
+### O que é enviado ao modelo de linguagem
+
+- Com a OpenAI: o texto da mensagem (ou o texto extraído do link, até 5.000 caracteres), até seis imagens em
+  baixa resolução e os metadados das evidências encontradas: nas checagens, a alegação checada, o autor, a
+  classificação, a agência, o título e a data; nas notícias, a manchete, o veículo e a data. Os artigos completos
+  não são baixados. Nenhum dado da conta (nome, e-mail) é enviado. Pela política de dados da API da OpenAI, os
+  dados da API não são usados para treinamento por padrão e podem ser guardados por até 30 dias para
+  monitoramento de abuso.
+- Com o Ollama, tudo fica no servidor. O modelo padrão `gemma3` (4B parâmetros, download de 3,3 GB) precisa de
+  cerca de 4 GB de memória com quantização de 4 bits; o `gemma3:12b` (8,1 GB) dá respostas melhores numa máquina
+  com mais memória. É preciso o Ollama 0.6 ou mais recente.
+
+### Privacidade e dados de pesquisa
+
+- O cadastro exige aceitar o aviso de privacidade (`/privacidade`); o uso dos registros anonimizados em pesquisa
+  é uma escolha separada e opcional. Contas criadas antes da v1.1.0 aceitam o aviso no próximo acesso.
+- Cada checagem gera um registro de pesquisa (`check_events`) **sem o texto da mensagem**: canal, tipo de
+  entrada, status, veredito, nível de evidência, número de itens encontrados e considerados relevantes, se a
+  checagem repetiu uma anterior, se a verificação mudou o veredito, duração, modelo, tokens e falhas de serviço.
+  Os registros são ligados a um identificador aleatório, não à conta, e só os de quem aceitou o uso em pesquisa
+  são exportados para pesquisa (`/admin/exportar/pesquisa-anonima`).
+- O histórico guarda uma entrada por mensagem: checar de novo o mesmo texto atualiza a data e um contador de
+  repetições. A pessoa pode apagar entradas ou a conta inteira; a exclusão da conta apaga também tokens e links de
+  redefinição de senha e anonimiza o log de atividades.
+- O log de atividades não guarda texto de mensagens, guarda o IP truncado (/24 no IPv4, /48 no IPv6) e é apagado
+  depois de `ACTIVITY_LOG_RETENTION_DAYS` (180 por padrão).
 
 ### Requisitos
 
 - Node.js **22.x**
 - FFmpeg: já incluído via `ffmpeg-static`; se não estiver disponível, o app usa o `ffmpeg` do PATH
 - Opcional: Ollama, se não for usar a OpenAI
-- Opcional: [whisper.cpp](https://github.com/ggerganov/whisper.cpp) para transcrever o áudio dos vídeos
+- Opcional: whisper.cpp, para transcrever o áudio dos vídeos
 
 ### Como rodar localmente
 
@@ -193,104 +303,49 @@ cd ecoa-saude
 npm install
 ```
 
-Copie o `.env.example` para `.env`, preencha os valores (veja as variáveis abaixo) e inicie o servidor:
-
-```bash
-npm start
-```
-
-Acesse em `http://localhost:3000`. O banco SQLite (`verifacts.db`) é criado automaticamente na primeira execução.
-
-### Variáveis de ambiente
-
-| Variável | Padrão | Descrição |
-| --- | --- | --- |
-| `PORT` | `3000` | Porta do servidor |
-| `NODE_ENV` | — | Use `production` em produção (cookies seguros e alertas de configuração) |
-| `APP_URL` | `http://localhost:PORT` | URL pública, usada nos links de redefinição de senha |
-| `SESSION_SECRET` | valor de dev | **Obrigatória em produção.** Segredo das sessões |
-| `DB_PATH` | `./verifacts.db` | Caminho do banco SQLite |
-| `ADMIN_EMAILS` | — | E-mails com acesso ao `/admin`, separados por vírgula |
-| `OPENAI_API_KEY` | — | Chave da OpenAI. Sem ela, o app usa o Ollama |
-| `OPENAI_MODEL` | `gpt-4o-mini` | Modelo da OpenAI |
-| `OLLAMA_HOST` | `http://localhost:11434` | Endereço do Ollama |
-| `OLLAMA_MODEL` | `gemma3` | Modelo do Ollama |
-| `GOOGLE_FACTCHECK_API_KEY` | — | Chave da Google Fact Check Tools API |
-| `FACTCHECK_API_URL` | endereço do Google | Endereço da Fact Check Tools API (os testes apontam para um serviço simulado) |
-| `NEWS_RSS_URL` | `https://news.google.com/rss/search` | Endereço da busca de notícias (os testes apontam para um feed simulado) |
-| `MAX_NEWS_ITEMS` | `15` | Máximo de notícias consultadas por verificação |
-| `MAX_SCRAPED_CHARS` | `5000` | Limite de caracteres extraídos de um link |
-| `MAX_VIDEO_FRAMES` | `6` | Máximo de frames analisados por vídeo |
-| `FRAME_INTERVAL_SECONDS` | `8` | Intervalo entre frames extraídos |
-| `WHISPER_COMMAND` | — | Executável do whisper.cpp |
-| `WHISPER_MODEL` | — | Caminho do modelo do Whisper |
-| `TEMP_DIR` | `./tmp` | Pasta de arquivos temporários e uploads |
-| `SMTP_HOST` / `SMTP_PORT` | — / `587` | Servidor SMTP para os e-mails de recuperação de senha |
-| `SMTP_USER` / `SMTP_PASS` | — | Credenciais SMTP |
-| `SMTP_FROM` | `SMTP_USER` | Remetente dos e-mails |
-
-Sem SMTP configurado, o link de redefinição de senha é impresso no log do servidor.
-
-Exemplo mínimo de `.env`:
-
-```env
-SESSION_SECRET=troque-por-um-valor-aleatorio-longo
-OPENAI_API_KEY=sk-...
-GOOGLE_FACTCHECK_API_KEY=...
-ADMIN_EMAILS=admin@exemplo.com
-```
+Copie o `.env.example` para `.env`, preencha os valores (a tabela de variáveis está na seção em inglês) e inicie
+o servidor com `npm start`. Acesse `http://localhost:3000`; o banco SQLite (`verifacts.db`) é criado na primeira
+execução.
 
 ### Deploy no Railway
 
 1. Crie um serviço a partir deste repositório; o comando de start é `npm start`.
 2. Defina as variáveis de ambiente, no mínimo `NODE_ENV=production`, `SESSION_SECRET` e `APP_URL`.
-3. Monte um **Volume** (por exemplo em `/data`) e defina `DB_PATH=/data/verifacts.db`. Sem isso, o banco é apagado a cada deploy.
-4. Use `GET /health` como health check.
+3. Monte um **Volume** (por exemplo em `/data`) e defina `DB_PATH=/data/verifacts.db`. Sem isso, o banco é
+   apagado a cada deploy.
+4. Use `GET /health` como health check (ele informa a versão).
+5. Depois de cada deploy, rode a verificação dos serviços reais (abaixo) no servidor publicado.
 
-### Testes
+### Testes e verificações
 
-`npm test` roda um teste de fumaça ([test/smoke.test.js](test/smoke.test.js)). Ele sobe o servidor com versões simuladas do modelo de linguagem, da Fact Check Tools API e do feed de notícias, cria uma conta, faz uma checagem de texto e uma triagem de imagem e reabre o relatório salvo. Não precisa de chaves de API nem de internet, e o GitHub Actions o executa a cada push.
+- `npm test` roda os testes automáticos ([test/](test)) com versões simuladas do modelo de linguagem, da Fact
+  Check Tools API e do feed de notícias. Não precisa de chaves nem de internet; o GitHub Actions os executa a
+  cada push.
+- `npm run check:live` verifica os serviços reais com as chaves do `.env` (modelo, Fact Check Tools API, feed de
+  notícias e uma checagem completa) num servidor e banco temporários, e salva um relatório em `eval/results/`.
+  Com `ECOA_URL` e `ECOA_TOKEN` (token de API de um administrador), verifica um servidor publicado.
+
+### Avaliação
+
+O [eval/README.md](eval/README.md) descreve a avaliação relatada no artigo, e o
+[eval/annotation-guide.md](eval/annotation-guide.md) traz o guia de anotação.
 
 ### Dados de demonstração
 
-`npm run seed:demo` carrega três relatórios sintéticos ([examples/synthetic-reports.json](examples/synthetic-reports.json)) para uma conta de demonstração, para explorar a interface sem chaves de API nem dados pessoais. Depois rode `npm start` e entre com `demo@example.org` / `ecoa-demo-2026`. As fontes e os links desses relatórios são fictícios.
+`npm run seed:demo` carrega três relatórios sintéticos para uma conta de demonstração. Depois rode `npm start` e
+entre com `demo@example.org` / `ecoa-demo-2026`. As fontes e os links desses relatórios são fictícios.
 
 ### API mobile
 
-Todas as rotas abaixo, exceto as de autenticação, exigem o header `Authorization: Bearer <token>`.
-
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| `POST` | `/api/auth/register` | Cria conta (`email`, `password`) e retorna o token |
-| `POST` | `/api/auth/login` | Faz login e retorna o token |
-| `GET` | `/api/me` | Dados do usuário logado |
-| `POST` | `/api/verify` | Verifica um texto ou link (`content`) |
-| `POST` | `/api/verify/image` | Verifica uma imagem (multipart, campo `file`) |
-| `POST` | `/api/verify/video` | Verifica um vídeo (multipart, campo `file`) |
-| `GET` | `/api/history` | Lista o histórico |
-| `GET` | `/api/history/:id/result` | Resultado completo de um item do histórico |
-| `DELETE` | `/api/history/:id` | Remove um item do histórico |
-| `DELETE` | `/api/history` | Limpa o histórico |
-| `POST` | `/api/push/register` | Registra o token de push (Expo) do aparelho |
-| `GET` | `/api/account` | Dados da conta |
-| `POST` | `/api/account/profile` | Atualiza o perfil |
-| `POST` | `/api/account/password` | Troca a senha |
-| `POST` | `/api/account/delete` | Exclui a conta |
-
-Uploads aceitam apenas imagem ou vídeo, com até 80 MB.
-
-### Segurança
-
-- Senhas com hash bcrypt.
-- Sessões guardadas no SQLite, com cookies `httpOnly`.
-- Rate limit por IP no login, no cadastro e na recuperação de senha.
-- Tokens de redefinição de senha valem 1 hora e só podem ser usados uma vez.
+As rotas e os campos estão na seção em inglês. Todas as rotas, exceto as de autenticação, exigem o header
+`Authorization: Bearer <token>`.
 
 ### Limitações
 
-A detecção de IA em imagens usa **heurísticas**, não um modelo treinado, e pode errar nos dois sentidos. Os vereditos de checagem dependem das evidências encontradas e do LLM usado. Trate os resultados como apoio à verificação, não como prova definitiva.
-
-O servidor é um arquivo único (`app.js`, cerca de 4.100 linhas). Isso simplifica o deploy, mas acopla as partes; está prevista a divisão em módulos (busca de evidências, roteador de modelos, triagem de mídia, armazenamento e interface).
+Os vereditos dependem do que as duas fontes cobrem e do modelo de linguagem; boatos que circulam localmente
+muitas vezes não têm cobertura, e o sistema responde *não verificado*. A relevância de cada item é dada pelo
+mesmo modelo que escreve o veredito. A triagem de mídia não foi validada e seus resultados não são mostrados.
+Use os resultados como apoio à verificação, não como prova.
 
 ### Como citar
 

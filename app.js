@@ -1,6 +1,6 @@
 require("dotenv").config();
 
-// 🔴 [FIX] Força IPv4 primeiro — evita timeouts (Stripe/OpenAI) em redes com IPv6 quebrado
+// 🔴 [FIX] Força IPv4 primeiro — evita timeouts (OpenAI e outras APIs externas) em redes com IPv6 quebrado
 require("dns").setDefaultResultOrder("ipv4first");
 
 const express = require("express");
@@ -40,6 +40,9 @@ const CONFIG = {
   OLLAMA_HOST: process.env.OLLAMA_HOST || "http://localhost:11434",
   OLLAMA_MODEL: process.env.OLLAMA_MODEL || "gemma3",
   GOOGLE_FACTCHECK_API_KEY: process.env.GOOGLE_FACTCHECK_API_KEY || "",
+  // Endereços das fontes de evidência (os testes apontam para servidores simulados)
+  FACTCHECK_API_URL: process.env.FACTCHECK_API_URL || "https://factchecktools.googleapis.com/v1alpha1/claims:search",
+  NEWS_RSS_URL: process.env.NEWS_RSS_URL || "https://news.google.com/rss/search",
   TEMP_DIR: process.env.TEMP_DIR || "./tmp",
   MAX_SCRAPED_CHARS: Number(process.env.MAX_SCRAPED_CHARS || 5000),
   MAX_VIDEO_FRAMES: Number(process.env.MAX_VIDEO_FRAMES || 6),
@@ -56,7 +59,16 @@ const CONFIG = {
   SMTP_PORT: Number(process.env.SMTP_PORT || 587),
   SMTP_USER: process.env.SMTP_USER || "",
   SMTP_PASS: process.env.SMTP_PASS || "",
-  SMTP_FROM: process.env.SMTP_FROM || ""
+  SMTP_FROM: process.env.SMTP_FROM || "",
+  // v1.1.0: a triagem de mídia não mostra rótulo nem escore; os valores brutos só saem pela API em modo de pesquisa
+  MEDIA_SCREENING_RESEARCH: String(process.env.MEDIA_SCREENING_RESEARCH || "").toLowerCase() === "true",
+  // v1.1.0: dias que o registro de atividades é mantido
+  ACTIVITY_LOG_RETENTION_DAYS: Number(process.env.ACTIVITY_LOG_RETENTION_DAYS || 180),
+  // v1.1.0: e-mail de contato exibido no Aviso de Privacidade
+  CONTACT_EMAIL: process.env.CONTACT_EMAIL || "",
+  // v1.1.0: versão do aviso de privacidade aceito no cadastro
+  PRIVACY_VERSION: "2026-12",
+  APP_VERSION: (() => { try { return require("./package.json").version; } catch (_) { return "dev"; } })()
 };
 
 // 📧 [NOVO] Mailer (só inicializa se SMTP estiver configurado)
@@ -152,6 +164,38 @@ db.exec(`CREATE INDEX IF NOT EXISTS idx_history_user ON history (user_id, id DES
 try { db.exec("ALTER TABLE history ADD COLUMN verdict TEXT"); } catch (_) {}
 try { db.exec("ALTER TABLE history ADD COLUMN summary TEXT"); } catch (_) {}
 try { db.exec("ALTER TABLE history ADD COLUMN result_json TEXT"); } catch (_) {}
+// v1.1.0: consentimento (aviso de privacidade e uso em pesquisa) e identificador de pesquisa por usuário
+try { db.exec("ALTER TABLE users ADD COLUMN consent_at TEXT"); } catch (_) {}
+try { db.exec("ALTER TABLE users ADD COLUMN consent_version TEXT"); } catch (_) {}
+try { db.exec("ALTER TABLE users ADD COLUMN research_consent INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
+try { db.exec("ALTER TABLE users ADD COLUMN research_id TEXT"); } catch (_) {}
+// v1.1.0: perguntas repetidas ficam contadas no histórico
+try { db.exec("ALTER TABLE history ADD COLUMN repeat_count INTEGER NOT NULL DEFAULT 1"); } catch (_) {}
+try { db.exec("ALTER TABLE history ADD COLUMN last_checked_at TEXT"); } catch (_) {}
+// v1.1.0: registro de pesquisa só com metadados (sem o texto das mensagens), uma linha por verificação,
+// inclusive repetições, erros e pedidos de esclarecimento. O vínculo com a pessoa é um identificador
+// aleatório (users.research_id) que desaparece quando a conta é excluída.
+db.exec(`CREATE TABLE IF NOT EXISTS check_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  research_id TEXT,
+  research_consent INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  channel TEXT,
+  input_type TEXT,
+  status TEXT NOT NULL,
+  verdict TEXT,
+  evidence_level TEXT,
+  n_factchecks INTEGER, n_factchecks_relevant INTEGER,
+  n_news INTEGER, n_news_relevant INTEGER,
+  repeated INTEGER NOT NULL DEFAULT 0,
+  downgraded INTEGER NOT NULL DEFAULT 0,
+  duration_ms INTEGER,
+  model TEXT, prompt_tokens INTEGER, completion_tokens INTEGER,
+  source_errors TEXT,
+  error_stage TEXT,
+  app_version TEXT
+)`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_check_events_time ON check_events (created_at)`);
 
 // Remove os campos pesados (base64) antes de salvar o resultado no banco
 function serializeResultForHistory(result) {
@@ -167,20 +211,26 @@ function serializeResultForHistory(result) {
 const MAX_HISTORY_PER_USER = 20;
 function addHistory(userId, text, type, extra) {
   const t = String(text).trim().slice(0, 500);
-  if (!t) return;
-  // Remove duplicata do mesmo texto (sobe pro topo)
-  db.prepare("DELETE FROM history WHERE user_id = ? AND text = ?").run(userId, t);
+  if (!t) return { repeated: false };
   const e = extra || {};
-  db.prepare("INSERT INTO history (user_id, text, type, created_at, verdict, summary, result_json) VALUES (?,?,?,?,?,?,?)")
-    .run(userId, t, type || "", new Date().toISOString(),
-         e.verdict || null, e.summary ? String(e.summary).slice(0, 500) : null, e.resultJson || null);
+  const now = new Date().toISOString();
+  // Pergunta repetida: o relatório mais recente substitui o anterior no histórico da pessoa,
+  // mas a repetição fica contada (repeat_count), a data da primeira consulta é mantida
+  // e cada execução gera uma linha própria em check_events.
+  const prev = db.prepare("SELECT id, repeat_count, created_at FROM history WHERE user_id = ? AND text = ?").get(userId, t);
+  if (prev) db.prepare("DELETE FROM history WHERE id = ?").run(prev.id);
+  db.prepare("INSERT INTO history (user_id, text, type, created_at, verdict, summary, result_json, repeat_count, last_checked_at) VALUES (?,?,?,?,?,?,?,?,?)")
+    .run(userId, t, type || "", prev ? prev.created_at : now,
+         e.verdict || null, e.summary ? String(e.summary).slice(0, 500) : null, e.resultJson || null,
+         prev ? (prev.repeat_count || 1) + 1 : 1, now);
   // Mantém só os últimos N
   db.prepare(`DELETE FROM history WHERE user_id = ? AND id NOT IN (
     SELECT id FROM history WHERE user_id = ? ORDER BY id DESC LIMIT ?
   )`).run(userId, userId, MAX_HISTORY_PER_USER);
+  return { repeated: !!prev };
 }
 function getHistory(userId) {
-  return db.prepare("SELECT id, text, type, verdict, summary, created_at FROM history WHERE user_id = ? ORDER BY id DESC LIMIT ?").all(userId, MAX_HISTORY_PER_USER);
+  return db.prepare("SELECT id, text, type, verdict, summary, COALESCE(last_checked_at, created_at) AS created_at, created_at AS first_checked_at, repeat_count FROM history WHERE user_id = ? ORDER BY id DESC LIMIT ?").all(userId, MAX_HISTORY_PER_USER);
 }
 function getHistoryResult(userId, id) {
   const row = db.prepare("SELECT result_json FROM history WHERE user_id = ? AND id = ?").get(userId, id);
@@ -206,14 +256,45 @@ db.exec(`CREATE TABLE IF NOT EXISTS activity_log (
 )`);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_activity_user ON activity_log (user_id, id DESC)`);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_activity_action ON activity_log (action, id DESC)`);
+// v1.1.0: o IP é guardado só com o prefixo de rede (IPv4 /24, IPv6 /48)
+function truncateIp(ip) {
+  if (!ip) return null;
+  const v4 = String(ip).replace(/^::ffff:/, "");
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(v4)) return v4.split(".").slice(0, 3).join(".") + ".0";
+  return String(ip).split(":").slice(0, 3).join(":") + "::";
+}
 function logActivity(userId, email, action, details = "", req = null) {
   try {
     db.prepare("INSERT INTO activity_log (user_id, email, action, details, ip, created_at) VALUES (?,?,?,?,?,?)")
-      .run(userId || null, email || null, action, String(details).slice(0, 400), req?.ip || null, new Date().toISOString());
+      .run(userId || null, email || null, action, String(details).slice(0, 400), truncateIp(req?.ip), new Date().toISOString());
     // Mantém no máximo os últimos 10.000 registros
     db.prepare("DELETE FROM activity_log WHERE id <= (SELECT COALESCE(MAX(id),0) FROM activity_log) - 10000").run();
   } catch (e) { console.error("[Log]", e.message); }
 }
+// v1.1.0: retenção por tempo do registro de atividades
+function purgeOldActivity() {
+  try {
+    const cutoff = new Date(Date.now() - CONFIG.ACTIVITY_LOG_RETENTION_DAYS * 86400000).toISOString();
+    db.prepare("DELETE FROM activity_log WHERE created_at < ?").run(cutoff);
+  } catch (e) { console.error("[Log] retenção:", e.message); }
+}
+// v1.1.0: migração única — registros antigos perdem o trecho das mensagens e o IP completo
+try {
+  if (db.pragma("user_version", { simple: true }) < 110) {
+    const rows = db.prepare("SELECT id, action, details, ip FROM activity_log").all();
+    const upd = db.prepare("UPDATE activity_log SET details = ?, ip = ? WHERE id = ?");
+    db.transaction(() => {
+      for (const r of rows) {
+        let d = r.details || "";
+        if (r.action === "verificacao") d = d.split(":")[0].split("|")[0].trim();
+        upd.run(d, truncateIp(r.ip), r.id);
+      }
+    })();
+    db.pragma("user_version = 110");
+  }
+} catch (e) { console.error("[Migração 1.1.0]", e.message); }
+purgeOldActivity();
+setInterval(purgeOldActivity, 24 * 3600000).unref();
 
 // 🔒 [SEGURANÇA] Store de sessões em SQLite — sem isso o MemoryStore
 // perde todas as sessões a cada deploy e vaza memória em produção
@@ -265,17 +346,31 @@ app.use(session({
 }));
 
 // ── Helpers de usuário ──
-function createUser({ name, email, password }) {
+function createUser({ name, email, password, consent = false, researchConsent = false }) {
   const hash = bcrypt.hashSync(password, 10);
-  const stmt = db.prepare("INSERT INTO users (name,email,password_hash,plan,created_at) VALUES (?,?,?,?,?)");
-  const info = stmt.run(name.trim(), email.trim().toLowerCase(), hash, "ilimitado", new Date().toISOString());
+  const now = new Date().toISOString();
+  const stmt = db.prepare("INSERT INTO users (name,email,password_hash,plan,created_at,consent_at,consent_version,research_consent,research_id) VALUES (?,?,?,?,?,?,?,?,?)");
+  const info = stmt.run(name.trim(), email.trim().toLowerCase(), hash, "ilimitado", now,
+    consent ? now : null, consent ? CONFIG.PRIVACY_VERSION : null, researchConsent ? 1 : 0, crypto.randomUUID());
   return info.lastInsertRowid;
+}
+// v1.1.0: registra o aceite do aviso de privacidade (contas antigas aceitam no próximo acesso)
+function recordConsent(userId, researchConsent) {
+  db.prepare("UPDATE users SET consent_at = ?, consent_version = ?, research_consent = ? WHERE id = ?")
+    .run(new Date().toISOString(), CONFIG.PRIVACY_VERSION, researchConsent ? 1 : 0, userId);
+}
+function getResearchInfo(userId) {
+  const row = db.prepare("SELECT research_id, research_consent FROM users WHERE id = ?").get(userId);
+  if (!row) return { researchId: null, researchConsent: 0 };
+  let rid = row.research_id;
+  if (!rid) { rid = crypto.randomUUID(); db.prepare("UPDATE users SET research_id = ? WHERE id = ?").run(rid, userId); }
+  return { researchId: rid, researchConsent: row.research_consent ? 1 : 0 };
 }
 function findUserByEmail(email) {
   return db.prepare("SELECT * FROM users WHERE email = ?").get(String(email).trim().toLowerCase());
 }
 function findUserById(id) {
-  return db.prepare("SELECT id,name,email,created_at FROM users WHERE id = ?").get(id);
+  return db.prepare("SELECT id,name,email,created_at,consent_at,consent_version,research_consent FROM users WHERE id = ?").get(id);
 }
 function updateUserName(id, name) {
   db.prepare("UPDATE users SET name = ? WHERE id = ?").run(String(name).trim(), id);
@@ -312,7 +407,31 @@ function usageInfo(user) {
 function deleteUser(userId) {
   db.prepare("DELETE FROM usage WHERE user_id = ?").run(userId);
   db.prepare("DELETE FROM history WHERE user_id = ?").run(userId);
+  // v1.1.0: apaga também tokens e pedidos de redefinição, e desvincula o registro de atividades
+  for (const t of ["api_tokens", "push_tokens", "password_resets"]) {
+    try { db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(userId); } catch (_) {}
+  }
+  try { db.prepare("UPDATE activity_log SET user_id = NULL, email = NULL WHERE user_id = ?").run(userId); } catch (_) {}
+  // Com a conta apagada, o research_id deixa de existir e os eventos de pesquisa ficam anônimos
   db.prepare("DELETE FROM users WHERE id = ?").run(userId);
+}
+
+// v1.1.0: uma linha por verificação, sem o texto da mensagem
+function logCheckEvent({ userId, channel = "web", inputType = "", status = "ok", result = null, repeated = false, durationMs = null, errorStage = null }) {
+  try {
+    const info = userId ? getResearchInfo(userId) : { researchId: null, researchConsent: 0 };
+    const ev = result?.evidence || {};
+    const meta = result?.meta || {};
+    db.prepare(`INSERT INTO check_events (research_id, research_consent, created_at, channel, input_type, status, verdict, evidence_level,
+      n_factchecks, n_factchecks_relevant, n_news, n_news_relevant, repeated, downgraded, duration_ms, model, prompt_tokens,
+      completion_tokens, source_errors, error_stage, app_version) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+      info.researchId, info.researchConsent, new Date().toISOString(), channel, inputType || result?.inputType || "", status,
+      result?.verdict || null, ev.level || null,
+      ev.factChecks ?? null, ev.factChecksRelevant ?? null, ev.news ?? null, ev.newsRelevant ?? null,
+      repeated ? 1 : 0, result?.downgraded ? 1 : 0, durationMs ?? meta.timings?.totalMs ?? null,
+      meta.model || null, meta.usage?.promptTokens ?? null, meta.usage?.completionTokens ?? null,
+      (meta.sourceErrors || []).join(",") || null, errorStage, CONFIG.APP_VERSION);
+  } catch (e) { console.error("[check_events]", e.message); }
 }
 
 // ── Middleware de proteção ──
@@ -342,7 +461,12 @@ setInterval(() => {
 function requireAuth(req, res, next) {
   if (req.session && req.session.userId) {
     const user = findUserById(req.session.userId);
-    if (user) { req.user = user; return next(); }
+    if (user) {
+      req.user = user;
+      // v1.1.0: quem ainda não aceitou o aviso de privacidade aceita antes de usar
+      if (!user.consent_at && !["/consentimento", "/privacidade", "/logout", "/conta/excluir"].includes(req.path)) return res.redirect("/consentimento");
+      return next();
+    }
   }
   return res.redirect("/login");
 }
@@ -385,520 +509,9 @@ function escapeHtml(s = "") {
 
 // ── AI DETECTION Fallback (Heurística Local) ──
 // ========== Triagem heurística v3: 22 indicadores com limiares fixos (NÃO calibrados; ver README) ==========
-async function detectAIInImageFallback(imagePath) {
-  try {
-    const image = sharp(imagePath);
-    const metadata = await image.metadata();
-    
-    // 1. ANÁLISE DE METADADOS (EXIF)
-    const hasExif = metadata.exif ? true : false;
-    const exifScore = hasExif ? -0.20 : 0.32;
-    
-    // 2. EXTRAIR DADOS BRUTOS
-    const { data, info } = await image
-      .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
-      .ensureAlpha() // [v1.0.0] garante RGBA: o laço abaixo assume 4 canais por pixel
-      .raw()
-      .toBuffer({ resolveWithObject: true });
-    
-    const width = info.width;
-    const height = info.height;
-    const pixels = data.length / 4; // RGBA
-    
-    // ========== ANÁLISES AVANÇADAS ==========
-    
-    let lowFreqEnergy = 0, highFreqEnergy = 0, totalGradient = 0;
-    let bloomHalos = 0, uniformContrast = 0;
-    let localEntropy = 0, inconsistentLighting = 0;
-    let overSmoothing = 0, edgeArtifacts = 0;
-    let colorBanding = 0;
-    
-    // 🔴 [NOVO] Coletar coordenadas dos rastros de IA (para marcar bolinhas)
-    const anomalyPoints = [];
-    
-    // Criar histograma local para entropia
-    let localHistogram = {};
-    
-    for (let y = 1; y < height - 1; y++) {
-      for (let x = 1; x < width - 1; x++) {
-        const idx = (y * width + x) * 4;
-        const center = (data[idx] + data[idx+1] + data[idx+2]) / 3;
-        const centerKey = Math.floor(center / 10).toString();
-        localHistogram[centerKey] = (localHistogram[centerKey] || 0) + 1;
-        
-        // Calcular gradientes (detecção de bordas)
-        const idxRight = (y * width + (x + 1)) * 4;
-        const idxDown = ((y + 1) * width + x) * 4;
-        const idxDiag = ((y + 1) * width + (x + 1)) * 4;
-        const idxLeft = (y * width + (x - 1)) * 4;
-        const idxUp = ((y - 1) * width + x) * 4;
-        
-        const right = (data[idxRight] + data[idxRight+1] + data[idxRight+2]) / 3;
-        const down = (data[idxDown] + data[idxDown+1] + data[idxDown+2]) / 3;
-        const diag = (data[idxDiag] + data[idxDiag+1] + data[idxDiag+2]) / 3;
-        const left = (data[idxLeft] + data[idxLeft+1] + data[idxLeft+2]) / 3;
-        const up = (data[idxUp] + data[idxUp+1] + data[idxUp+2]) / 3;
-        
-        const gradX = Math.abs(right - center);
-        const gradY = Math.abs(down - center);
-        const gradXneg = Math.abs(left - center);
-        const gradYneg = Math.abs(up - center);
-        const gradDiag = Math.abs(diag - center);
-        
-        const grad = Math.sqrt(gradX * gradX + gradY * gradY);
-        const gradSum = gradX + gradY + gradXneg + gradYneg;
-        
-        totalGradient += grad;
-        if (grad < 10) lowFreqEnergy += grad;
-        if (grad > 30) highFreqEnergy += grad;
-        
-        // 7. DETECÇÃO DE BLOOM/HALO (Mais preciso)
-        if (center > 200 && grad > 25 && gradDiag < 5 && gradSum > 50) {
-          bloomHalos++;
-          if (anomalyPoints.length < 2000) anomalyPoints.push({ x: x/width, y: y/height, type: 'bloom' });
-        }
-        
-        // 8. DETECÇÃO DE CONTRASTE UNIFORME
-        if (Math.abs(gradX - gradY) < 2 && Math.abs(gradX - gradXneg) < 2 && grad > 5) {
-          uniformContrast++;
-        }
-        
-        // 9. DETECÇÃO DE OVER-SMOOTHING (Bilateral Filter Artifacts)
-        // Transições suaves mas abruptas ao mesmo tempo
-        if (grad > 10 && grad < 25 && Math.abs(gradX - gradY) < 1) {
-          overSmoothing++;
-        }
-        
-        // 10. INCONSISTÊNCIAS DE LUZ (Sombras não naturais)
-        // Detectar se sombras vêm de múltiplas direções
-        if (gradX > 15 && gradY > 15 && gradDiag > 10 && center < 100) {
-          inconsistentLighting++;
-          if (anomalyPoints.length < 2000) anomalyPoints.push({ x: x/width, y: y/height, type: 'light' });
-        }
-        
-        // 11. ARTEFATOS DE BORDA (AI tem bordas muito perfeitas)
-        if (grad > 50 && (Math.abs(gradX - gradY) < 3) && (Math.abs(gradX - gradDiag) < 3)) {
-          edgeArtifacts++;
-          if (anomalyPoints.length < 2000) anomalyPoints.push({ x: x/width, y: y/height, type: 'edge' });
-        }
-        
-        // 12. DETECÇÃO DE BANDING EM CORES (Mais sensível)
-        const r = data[idx] / 255;
-        const g = data[idx+1] / 255;
-        const b = data[idx+2] / 255;
-        const rRight = data[idxRight] / 255;
-        const gRight = data[idxRight+1] / 255;
-        const bRight = data[idxRight+2] / 255;
-        
-        if (Math.abs(r - rRight) < 0.02 && Math.abs(g - gRight) < 0.02 && Math.abs(b - bRight) < 0.02) {
-          colorBanding++;
-        }
-      }
-    }
-    
-    // Calcular entropia local (indicador de complexidade)
-    let entropy = 0;
-    const totalPixelsLocal = (width - 2) * (height - 2);
-    for (const count of Object.values(localHistogram)) {
-      const p = count / totalPixelsLocal;
-      if (p > 0) entropy -= p * Math.log2(p);
-    }
-    
-    // AI geradas têm entropia muito baixa (repetitivas)
-    const entropyScore = entropy < 4.5 ? 0.20 : -0.10;
-    
-    const avgGradient = totalGradient / totalPixelsLocal;
-    const totalFreq = lowFreqEnergy + highFreqEnergy;
-    const freqRatio = totalFreq > 0 ? highFreqEnergy / totalFreq : 0.5;
-    const bloomRatio = bloomHalos / totalPixelsLocal;
-    const contrastUniformity = uniformContrast / totalPixelsLocal;
-    const overSmoothingRatio = overSmoothing / totalPixelsLocal;
-    const lightInconsistencyRatio = inconsistentLighting / totalPixelsLocal;
-    const edgeArtifactRatio = edgeArtifacts / totalPixelsLocal;
-    const bandingRatio = colorBanding / totalPixelsLocal;
-    
-    const freqScore = freqRatio < 0.20 ? 0.25 : -0.14;
-    const gradientScore = avgGradient < 12 ? 0.20 : -0.12;
-    const bloomScore = bloomRatio > 0.10 ? 0.20 : -0.08;
-    const contrastScore = contrastUniformity > 0.40 ? 0.18 : -0.06;
-    const overSmoothScore = overSmoothingRatio > 0.12 ? 0.18 : -0.06;
-    const lightScore = lightInconsistencyRatio > 0.08 ? 0.16 : -0.06;
-    const edgeScore = edgeArtifactRatio > 0.05 ? 0.15 : -0.05;
-    const bandScore = bandingRatio > 0.25 ? 0.15 : -0.05;
-    
-    // 4. ANÁLISE DE RUÍDO (VARIÂNCIA DE PIXEL)
-    let brightness = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      brightness += (data[i] + data[i+1] + data[i+2]) / 3;
-    }
-    brightness = brightness / pixels / 255;
-    
-    const mean = brightness;
-    let variance = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      const pix = (data[i] + data[i+1] + data[i+2]) / 3 / 255;
-      variance += Math.pow(pix - mean, 2);
-    }
-    variance = Math.sqrt(variance / pixels);
-    
-    const varianceScore = variance < 0.10 ? 0.24 : -0.12;
-    
-    // 5. DETECÇÃO DE TRANSIÇÕES ABRUPTAS
-    let edgeCount = 0, smoothCount = 0;
-    for (let i = 4; i < data.length - 4; i += 4) {
-      const curr = (data[i] + data[i+1] + data[i+2]) / 3;
-      const prev = (data[i-4] + data[i-3] + data[i-2]) / 3;
-      const diff = Math.abs(curr - prev);
-      
-      if (diff > 50) edgeCount++;
-      if (diff < 5) smoothCount++;
-    }
-    
-    const edgeRatio = edgeCount / (data.length / 4);
-    const smoothRatio = smoothCount / (data.length / 4);
-    
-    const edgeScoreBasic = edgeRatio < 0.06 ? 0.16 : -0.07;
-    const smoothScore = smoothRatio > 0.42 ? 0.16 : -0.07;
-    
-    // 6. ANÁLISE DE DISTRIBUIÇÃO DE COR (RGB + HSV)
-    let rTotal = 0, gTotal = 0, bTotal = 0;
-    let saturationTotal = 0;
-    
-    for (let i = 0; i < data.length; i += 4) {
-      const r = data[i] / 255;
-      const g = data[i+1] / 255;
-      const b = data[i+2] / 255;
-      
-      rTotal += r;
-      gTotal += g;
-      bTotal += b;
-      
-      const max = Math.max(r, g, b);
-      const min = Math.min(r, g, b);
-      const sat = max > 0 ? (max - min) / max : 0;
-      saturationTotal += sat;
-    }
-    
-    const rMean = rTotal / pixels;
-    const gMean = gTotal / pixels;
-    const bMean = bTotal / pixels;
-    const avgSaturation = saturationTotal / pixels;
-    
-    let rVar = 0, gVar = 0, bVar = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      const r = data[i] / 255;
-      const g = data[i+1] / 255;
-      const b = data[i+2] / 255;
-      
-      rVar += Math.pow(r - rMean, 2);
-      gVar += Math.pow(g - gMean, 2);
-      bVar += Math.pow(b - bMean, 2);
-    }
-    rVar = Math.sqrt(rVar / pixels);
-    gVar = Math.sqrt(gVar / pixels);
-    bVar = Math.sqrt(bVar / pixels);
-    
-    const colorUniformity = Math.abs(rVar - gVar) + Math.abs(gVar - bVar);
-    const colorScore = colorUniformity < 0.04 ? 0.16 : -0.06;
-    const saturationScore = avgSaturation > 0.68 ? 0.14 : -0.05;
-    
-    // 7. DETECÇÃO DE PADRÕES REPETITIVOS
-    let repetitivePixels = 0;
-    for (let i = 8; i < data.length; i += 4) {
-      const curr = (data[i] + data[i+1] + data[i+2]) / 3;
-      const prev1 = (data[i-4] + data[i-3] + data[i-2]) / 3;
-      const prev2 = (data[i-8] + data[i-7] + data[i-6]) / 3;
-      
-      if (Math.abs(curr - prev1) < 1.5 && Math.abs(prev1 - prev2) < 1.5) {
-        repetitivePixels++;
-      }
-    }
-    
-    const repetitiveRatio = repetitivePixels / (data.length / 4);
-    const repetitiveScore = repetitiveRatio > 0.32 ? 0.14 : -0.06;
-    
-    // 8. FORMATO DE ARQUIVO
-    const formatScore = (metadata.format === 'png' || metadata.format === 'webp') ? 0.08 : -0.02;
-    
-    // ========== TÉCNICAS 13-17: NOVO-RADICAIS (V3 OTIMIZADO) ==========
-    
-    // 13. DETECÇÃO DE MÃOS/DEDOS ANÔMALOS
-    let skinPixels = 0, skinAnomalies = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      const r = data[i];
-      const g = data[i+1];
-      const b = data[i+2];
-      
-      if (r > 95 && g > 40 && b > 20 && r > b && r > g) {
-        skinPixels++;
-        
-        if (i % (width * 4) > 4 && i % (width * 4) < width * 4 - 4) {
-          const leftR = data[i - 4];
-          const rightR = data[i + 4];
-          const downR = data[i + width * 4];
-          
-          if (Math.abs(r - leftR) < 2 && Math.abs(r - rightR) < 2 && Math.abs(r - downR) < 2) {
-            skinAnomalies++;
-          }
-        }
-      }
-    }
-    const handAnomalyRatio = skinPixels > 0 ? skinAnomalies / skinPixels : 0;
-    const handScore = handAnomalyRatio > 0.05 ? 0.25 : -0.05; // V3: Threshold reduzido 3x
-    
-    // 14. ANÁLISE DE REFLEXOS PERFEITOS
-    let brightPixels = 0, perfectReflections = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      const brightness = (data[i] + data[i+1] + data[i+2]) / 3;
-      
-      if (brightness > 200) {
-        brightPixels++;
-        
-        if (i % (width * 4) > 10 && i % (width * 4) < width * 4 - 10) {
-          const leftB = (data[i-4] + data[i-3] + data[i-2]) / 3;
-          const rightB = (data[i+4] + data[i+5] + data[i+6]) / 3;
-          
-          if (Math.abs(leftB - brightness) < 5 && Math.abs(rightB - brightness) < 5) {
-            perfectReflections++;
-          }
-        }
-      }
-    }
-    const reflectionRatio = brightPixels > 0 ? perfectReflections / brightPixels : 0;
-    const reflectScore = reflectionRatio > 0.03 ? 0.20 : -0.05; // V3: Threshold reduzido 6x
-    
-    // 15. DETECÇÃO DE PATCHES/INSIGNIAS ARTIFICIAIS
-    let patchCount = 0;
-    for (let y = 10; y < height - 10; y += 5) {
-      for (let x = 10; x < width - 10; x += 5) {
-        const idx = (y * width + x) * 4;
-        let consistency = 0;
-        
-        for (let dy = -2; dy <= 2; dy++) {
-          for (let dx = -2; dx <= 2; dx++) {
-            if (y + dy >= 0 && y + dy < height && x + dx >= 0 && x + dx < width) {
-              const nidx = ((y + dy) * width + (x + dx)) * 4;
-              const diff = Math.abs(data[idx] - data[nidx]) + 
-                           Math.abs(data[idx+1] - data[nidx+1]) + 
-                           Math.abs(data[idx+2] - data[nidx+2]);
-              
-              if (diff < 15) consistency++;
-            }
-          }
-        }
-        
-        if (consistency > 20) patchCount++;
-      }
-    }
-    const artifactPatchRatio = patchCount / Math.max(1, ((width - 20) / 5) * ((height - 20) / 5));
-    const patchScore = artifactPatchRatio > 0.02 ? 0.18 : -0.04; // V3: Threshold reduzido 5x
-    
-    // 16. ANÁLISE DE CONSISTÊNCIA DE MATERIAL
-    let inconsistencies = 0;
-    for (let y = 1; y < height - 1; y++) {
-      for (let x = 1; x < width - 1; x++) {
-        const idx = (y * width + x) * 4;
-        const r = data[idx];
-        const g = data[idx+1];
-        const b = data[idx+2];
-        
-        const brightness = (r + g + b) / 3;
-        const saturation = Math.max(r, g, b) - Math.min(r, g, b);
-        
-        const rightIdx = idx + 4;
-        if (x + 1 < width) {
-          const rb = data[rightIdx];
-          const gb = data[rightIdx+1];
-          const bb = data[rightIdx+2];
-          
-          const brightB = (rb + gb + bb) / 3;
-          const satB = Math.max(rb, gb, bb) - Math.min(rb, gb, bb);
-          
-          if (Math.abs(brightness - brightB) > 50 && Math.abs(saturation - satB) > 30) {
-            inconsistencies++;
-          }
-        }
-      }
-    }
-    const materialInconsistencyRatio = inconsistencies / (width * height);
-    const materialScore = materialInconsistencyRatio > 0.015 ? 0.18 : -0.04; // V3: Threshold reduzido 3x
-    
-    // 17. DETECÇÃO DE BORDAS ANÔMALAS
-    let anomalousEdges = 0, totalEdgesStrong = 0;
-    for (let y = 1; y < height - 1; y++) {
-      for (let x = 1; x < width - 1; x++) {
-        const idx = (y * width + x) * 4;
-        const curr = (data[idx] + data[idx+1] + data[idx+2]) / 3;
-        
-        const right = (data[idx+4] + data[idx+5] + data[idx+6]) / 3;
-        const downIdx = (y+1)*width*4 + x*4;
-        const down = (data[downIdx] + data[downIdx+1] + data[downIdx+2]) / 3;
-        
-        const gradX = Math.abs(right - curr);
-        const gradY = Math.abs(down - curr);
-        const grad = Math.sqrt(gradX * gradX + gradY * gradY);
-        
-        if (grad > 60) {
-          totalEdgesStrong++;
-          
-          if (Math.abs(gradX - gradY) < 5) {
-            anomalousEdges++;
-          }
-        }
-      }
-    }
-    const anomalousEdgeRatio = totalEdgesStrong > 0 ? anomalousEdges / totalEdgesStrong : 0;
-    const edgeAnomalyScore = anomalousEdgeRatio > 0.02 ? 0.20 : -0.05; // V3: Threshold reduzido 15x
-    
-    // ========== CÁLCULO FINAL ==========
-    let aiProbability = 0.5;
-    
-    // Scores primários (mais peso)
-    aiProbability += exifScore;           // -0.20 a +0.32
-    aiProbability += freqScore;           // -0.14 a +0.25
-    aiProbability += gradientScore;       // -0.12 a +0.20
-    aiProbability += bloomScore;          // -0.08 a +0.20
-    aiProbability += contrastScore;       // -0.06 a +0.18
-    aiProbability += varianceScore;       // -0.12 a +0.24
-    
-    // Scores secundários (meio peso)
-    aiProbability += overSmoothScore;     // -0.06 a +0.18 [NOVO]
-    aiProbability += lightScore;          // -0.06 a +0.16 [NOVO]
-    aiProbability += edgeScore;           // -0.05 a +0.15
-    aiProbability += edgeScoreBasic;      // -0.07 a +0.16
-    aiProbability += smoothScore;         // -0.07 a +0.16
-    aiProbability += colorScore;          // -0.06 a +0.16
-    aiProbability += saturationScore;     // -0.05 a +0.14
-    
-    // Scores terciários (menos peso)
-    aiProbability += bandScore;           // -0.05 a +0.15
-    aiProbability += entropyScore;        // -0.10 a +0.20 [NOVO]
-    aiProbability += repetitiveScore;     // -0.06 a +0.14
-    aiProbability += formatScore;         // -0.02 a +0.08
-    
-    // 🔴 SCORES V3 NOVO-RADICAIS (TÉCNICAS 13-17)
-    aiProbability += handScore;           // -0.05 a +0.25 [NOVO V3]
-    aiProbability += reflectScore;        // -0.05 a +0.20 [NOVO V3]
-    aiProbability += patchScore;          // -0.04 a +0.18 [NOVO V3]
-    aiProbability += materialScore;       // -0.04 a +0.18 [NOVO V3]
-    aiProbability += edgeAnomalyScore;    // -0.05 a +0.20 [NOVO V3]
-    
-    aiProbability = Math.min(1, Math.max(0, aiProbability));
-    
-    // Log ultra-detalhado
-    const techniquesLog = `├─ EXIF: ${hasExif ? '✓' : '✗'} (${exifScore > 0 ? '⚠️' : '✓'})
-      ├─ Frequência: ${freqRatio.toFixed(3)} (${freqScore > 0 ? '⚠️' : '✓'})
-      ├─ Gradiente: ${avgGradient.toFixed(2)} (${gradientScore > 0 ? '⚠️' : '✓'})
-      ├─ Bloom/Halo: ${bloomRatio.toFixed(3)} (${bloomScore > 0 ? '⚠️' : '✓'})
-      ├─ Contraste: ${contrastUniformity.toFixed(3)} (${contrastScore > 0 ? '⚠️' : '✓'})
-      ├─ Over-Smooth: ${overSmoothingRatio.toFixed(3)} (${overSmoothScore > 0 ? '⚠️' : '✓'}) [NEW]
-      ├─ Luz Incons.: ${lightInconsistencyRatio.toFixed(3)} (${lightScore > 0 ? '⚠️' : '✓'}) [NEW]
-      ├─ Variância: ${variance.toFixed(3)} (${varianceScore > 0 ? '⚠️' : '✓'})
-      ├─ Entropia: ${entropy.toFixed(2)} (${entropyScore > 0 ? '⚠️' : '✓'}) [NEW]
-      ├─ Bordas: ${edgeRatio.toFixed(3)} (${edgeScoreBasic > 0 ? '⚠️' : '✓'})
-      ├─ Suavidade: ${smoothRatio.toFixed(3)} (${smoothScore > 0 ? '⚠️' : '✓'})
-      ├─ RGB: ${colorUniformity.toFixed(3)} (${colorScore > 0 ? '⚠️' : '✓'})
-      ├─ Saturação: ${avgSaturation.toFixed(3)} (${saturationScore > 0 ? '⚠️' : '✓'})
-      ├─ Banding: ${bandingRatio.toFixed(3)} (${bandScore > 0 ? '⚠️' : '✓'})
-      ├─ Repetição: ${repetitiveRatio.toFixed(3)} (${repetitiveScore > 0 ? '⚠️' : '✓'})
-      ├─ Mãos Anomalas: ${handAnomalyRatio.toFixed(3)} (${handScore > 0 ? '⚠️' : '✓'}) [V3]
-      ├─ Reflexos: ${reflectionRatio.toFixed(3)} (${reflectScore > 0 ? '⚠️' : '✓'}) [V3]
-      ├─ Patches: ${artifactPatchRatio.toFixed(3)} (${patchScore > 0 ? '⚠️' : '✓'}) [V3]
-      ├─ Material: ${materialInconsistencyRatio.toFixed(3)} (${materialScore > 0 ? '⚠️' : '✓'}) [V3]
-      └─ Bordas Anom.: ${anomalousEdgeRatio.toFixed(3)} (${edgeAnomalyScore > 0 ? '⚠️' : '✓'}) [V3]`;
-    
-    console.log(`[IA Detection] Triagem heurística (22 indicadores, limiares não calibrados):
-      ${techniquesLog}
-      └─ Resultado: ${aiProbability.toFixed(3)} → ${aiProbability > 0.75 ? '🚨🚨 CERTEZA AI' : aiProbability > 0.68 ? '🚨 PROVÁVEL AI' : aiProbability > 0.55 ? '⚠️ SUSPEITO' : '✓ PARECE REAL'}`
-    );
-    
-    // 🔴 [NOVO] Clusterizar pontos de anomalia em poucas "bolinhas" representativas
-    // Agrupa pontos próximos em uma grade e pega os clusters mais densos
-    function clusterAnomalies(points, maxDots = 12) {
-      if (!points.length) return [];
-      const gridSize = 12; // dividir imagem em grade 12x12
-      const cells = {};
-      for (const p of points) {
-        const gx = Math.floor(p.x * gridSize);
-        const gy = Math.floor(p.y * gridSize);
-        const key = `${gx},${gy}`;
-        if (!cells[key]) cells[key] = { sumX: 0, sumY: 0, count: 0, types: {} };
-        cells[key].sumX += p.x;
-        cells[key].sumY += p.y;
-        cells[key].count++;
-        cells[key].types[p.type] = (cells[key].types[p.type] || 0) + 1;
-      }
-      // Ordenar células por densidade e pegar as top N
-      const sorted = Object.values(cells).sort((a, b) => b.count - a.count).slice(0, maxDots);
-      const maxCount = sorted[0]?.count || 1;
-      return sorted.map(c => {
-        const dominantType = Object.entries(c.types).sort((a, b) => b[1] - a[1])[0][0];
-        return {
-          x: parseFloat((c.sumX / c.count).toFixed(4)),
-          y: parseFloat((c.sumY / c.count).toFixed(4)),
-          intensity: parseFloat((c.count / maxCount).toFixed(2)),
-          type: dominantType
-        };
-      });
-    }
-    const aiTraceDots = clusterAnomalies(anomalyPoints, 12);
-    
-    
-    return {
-      aiProbability: parseFloat(aiProbability.toFixed(3)), // escore heurístico, não probabilidade calibrada
-      label: aiProbability > 0.75 ? 'ai_generated' : aiProbability > 0.68 ? 'ai_generated' : aiProbability > 0.55 ? 'suspicious' : 'authentic',
-      isAI: aiProbability > 0.68,
-      source: 'heuristic_v3',
-      noiseScore: parseFloat(variance.toFixed(3)),
-      artifactScore: parseFloat((1 - edgeRatio).toFixed(3)),
-      // 🔴 [NOVO] Coordenadas dos rastros de IA (bolinhas)
-      aiTraceDots: aiTraceDots,
-      // 🔴 [NOVO] Breakdown COMPLETO de todas as técnicas ativadas
-      techniques: {
-        "01_EXIF": { score: exifScore, value: hasExif ? 'presente' : 'ausente', status: exifScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "02_Frequência": { score: freqScore, value: freqRatio.toFixed(3), threshold: '< 0.20', status: freqScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "03_Gradiente": { score: gradientScore, value: avgGradient.toFixed(2), threshold: '< 12', status: gradientScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "04_Bloom_Halo": { score: bloomScore, value: (bloomRatio * 100).toFixed(2) + '%', threshold: '> 10%', status: bloomScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "05_Contraste": { score: contrastScore, value: (contrastUniformity * 100).toFixed(2) + '%', threshold: '> 40%', status: contrastScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "06_Variância": { score: varianceScore, value: variance.toFixed(3), threshold: '< 0.10', status: varianceScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "07_Over-Smooth": { score: overSmoothScore, value: (overSmoothingRatio * 100).toFixed(2) + '%', threshold: '> 12%', status: overSmoothScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "08_Luz_Inconsist": { score: lightScore, value: (lightInconsistencyRatio * 100).toFixed(2) + '%', threshold: '> 8%', status: lightScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "09_Artifacts": { score: edgeScore, value: (edgeArtifactRatio * 100).toFixed(2) + '%', threshold: '> 5%', status: edgeScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "10_Bordas": { score: edgeScoreBasic, value: (edgeRatio * 100).toFixed(2) + '%', threshold: '< 6%', status: edgeScoreBasic > 0 ? '⚠️ IA' : '✓ OK' },
-        "11_Suavidade": { score: smoothScore, value: (smoothRatio * 100).toFixed(2) + '%', threshold: '> 42%', status: smoothScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "12_RGB": { score: colorScore, value: (colorUniformity * 100).toFixed(2) + '%', threshold: 'alto', status: colorScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "13_Mãos_Anomalas": { score: handScore, value: (handAnomalyRatio * 100).toFixed(2) + '%', threshold: '> 5%', status: handScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "14_Reflexos_Perfeitos": { score: reflectScore, value: (reflectionRatio * 100).toFixed(2) + '%', threshold: '> 3%', status: reflectScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "15_Patches": { score: patchScore, value: (artifactPatchRatio * 100).toFixed(2) + '%', threshold: '> 2%', status: patchScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "16_Material_Inconsist": { score: materialScore, value: (materialInconsistencyRatio * 100).toFixed(2) + '%', threshold: '> 1.5%', status: materialScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "17_Bordas_Anomalas": { score: edgeAnomalyScore, value: (anomalousEdgeRatio * 100).toFixed(2) + '%', threshold: '> 2%', status: edgeAnomalyScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "18_Saturação": { score: saturationScore, value: (avgSaturation * 100).toFixed(2) + '%', threshold: 'uniforme', status: saturationScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "19_Banding": { score: bandScore, value: (bandingRatio * 100).toFixed(2) + '%', threshold: '> 25%', status: bandScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "20_Entropia": { score: entropyScore, value: entropy.toFixed(2), threshold: 'baixa', status: entropyScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "21_Repetição": { score: repetitiveScore, value: (repetitiveRatio * 100).toFixed(2) + '%', threshold: 'alto', status: repetitiveScore > 0 ? '⚠️ IA' : '✓ OK' },
-        "22_Formato": { score: formatScore, value: 'análise', threshold: 'tipo', status: formatScore > 0 ? '⚠️ IA' : '✓ OK' }
-      },
-      details: {
-        freqRatio: parseFloat(freqRatio.toFixed(3)),
-        variance: parseFloat(variance.toFixed(3)),
-        entropy: parseFloat(entropy.toFixed(2)),
-        overSmoothing: parseFloat(overSmoothingRatio.toFixed(3)),
-        lightInconsistency: parseFloat(lightInconsistencyRatio.toFixed(3)),
-        hasExif
-      },
-      // 🔴 [NOVO] Logs das técnicas para exibição no HTML
-      techniquesLog: techniquesLog
-    };
-  } catch (e) {
-    console.error("[IA Detection] Erro na análise ultra-avançada:", e.message);
-    return {
-      aiProbability: 0.5,
-      label: 'error',
-      isAI: false,
-      source: 'heuristic_v3_error'
-    };
-  }
-}
+// Triagem heurística de mídia: ver lib/media-screening.js
+const { detectAIInImageFallback } = require("./lib/media-screening");
+
 async function detectAIInImage(imagePath) {
   return await detectAIInImageFallback(imagePath);
 }
@@ -1055,10 +668,10 @@ Nossa IA pode analisar frames ou vídeos baixados!
   }
 }
 
-async function searchFactChecks(query) {
+async function searchFactChecks(query, trace = null) {
   if (!CONFIG.GOOGLE_FACTCHECK_API_KEY || !query?.trim()) return [];
   try {
-    const { data } = await axios.get("https://factchecktools.googleapis.com/v1alpha1/claims:search", {
+    const { data } = await axios.get(CONFIG.FACTCHECK_API_URL, {
       params: { key: CONFIG.GOOGLE_FACTCHECK_API_KEY, query, languageCode: "pt-BR", pageSize: 8 }, timeout: 15000
     });
     const fc = (data.claims||[]).map(claim=>({
@@ -1072,12 +685,12 @@ async function searchFactChecks(query) {
     for (const f of fc) f.reviews.sort(compareByNewestDate);
     fc.sort((a,b)=>compareByNewestDate(a.reviews[0]||a, b.reviews[0]||b));
     return fc;
-  } catch(e) { console.error("Fact Check API:", e.message); return []; }
+  } catch(e) { console.error("Fact Check API:", e.message); if (trace) trace.sourceErrors.push("factcheck"); return []; }
 }
 
 async function fetchNewsRss(query, days) {
   const encoded = encodeURIComponent(query);
-  const url = `https://news.google.com/rss/search?q=${encoded}&hl=pt-BR&gl=BR&ceid=BR:pt-419`;
+  const url = `${CONFIG.NEWS_RSS_URL}?q=${encoded}&hl=pt-BR&gl=BR&ceid=BR:pt-419`;
   const { data } = await axios.get(url, { timeout: 15000, headers: { "User-Agent": "Mozilla/5.0 Verifacts/1.0" } });
   const $ = cheerio.load(data, { xmlMode: true });
   const items = [];
@@ -1094,14 +707,17 @@ async function fetchNewsRss(query, days) {
   return items;
 }
 
-async function searchRecentNews(query) {
+async function searchRecentNews(query, trace = null) {
   if (!query?.trim()) return [];
   try {
     const words = query.trim().split(/\s+/).slice(0, 4).join(" ");
+    const second = words !== query.trim();
     const [r1, r2] = await Promise.allSettled([
       fetchNewsRss(query, CONFIG.NEWS_LOOKBACK_DAYS),
-      words !== query ? fetchNewsRss(words, CONFIG.NEWS_LOOKBACK_DAYS) : Promise.resolve([])
+      second ? fetchNewsRss(words, CONFIG.NEWS_LOOKBACK_DAYS) : Promise.resolve([])
     ]);
+    // falha da fonte: todas as buscas feitas falharam
+    if (trace && r1.status === "rejected" && (!second || r2.status === "rejected")) trace.sourceErrors.push("news");
     const combined = [
       ...(r1.status === "fulfilled" ? r1.value : []),
       ...(r2.status === "fulfilled" ? r2.value : [])
@@ -1114,30 +730,34 @@ async function searchRecentNews(query) {
     });
     unique.sort(compareByNewestDate);
     return unique.slice(0, CONFIG.MAX_NEWS_ITEMS);
-  } catch(e) { console.error("News:", e.message); return []; }
+  } catch(e) { console.error("News:", e.message); if (trace) trace.sourceErrors.push("news"); return []; }
 }
 
+// v1.1.0: o modelo recebe só metadados da busca (texto da alegação checada, autor, classificação,
+// veículo, título e data; nas notícias, manchete, veículo e data). Os artigos completos não são lidos.
+// Cada item tem um identificador estável (F1..F8, N1..N12), usado nas citações e na relevância.
+const MAX_FC_TO_MODEL = 8;
+const MAX_NEWS_TO_MODEL = 12;
 function summarizeFactChecks(fc) {
   if (!fc.length) return "Nenhuma checagem encontrada.";
-  // 🎯 GPT tem contexto grande: 8 checagens com mais detalhe (era 5, corte da era Ollama)
-  return fc.slice(0, 8).map((item,i)=>{
+  return fc.map((item)=>{
     const reviews = item.reviews.length ? item.reviews.slice(0, 3).map(r=>`- ${r.publisher}: ${r.textualRating||"sem rating"} | ${truncate(r.title, 180)||"sem título"} | data: ${r.reviewDate||item.claimDate||"desconhecida"}`).join("\n") : "- Sem reviews";
-    return [`Checagem ${i+1}`,`Alegação: ${truncate(item.text, 300)||"sem texto"}`,`Autor: ${item.claimant||"desconhecido"}`,`Reviews:`,reviews].join("\n");
+    return [`[${item.id}]`,`Alegação checada: ${truncate(item.text, 300)||"sem texto"}`,`Autor: ${item.claimant||"desconhecido"}`,`Reviews:`,reviews].join("\n");
   }).join("\n\n");
 }
 function summarizeRecentNews(items) {
   if (!items.length) return "Nenhuma notícia recente.";
-  // 🎯 12 notícias com títulos completos (era 8/140 chars, corte da era Ollama)
-  return items.slice(0, 12).map((item,i)=>`${i+1}. ${truncate(item.title, 220)} | fonte: ${item.source||item.sourceDomain||"desconhecida"} | data: ${item.pubDate||"desconhecida"}`).join("\n");
+  return items.map((item)=>`[${item.id}] ${truncate(item.title, 220)} | fonte: ${item.source||item.sourceDomain||"desconhecida"} | data: ${item.pubDate||"desconhecida"}`).join("\n");
 }
 
 const LLM_SYSTEM_PROMPT = `Você é um verificador de fatos profissional sênior, no padrão das melhores agências brasileiras de checagem (Lupa, Aos Fatos, Comprova).
 
 MÉTODO DE TRABALHO:
 1. Identifique a alegação factual central e verificável do conteúdo.
-2. Pese as evidências por hierarquia de confiabilidade: checagens de agências especializadas têm peso MÁXIMO; notícias de veículos jornalísticos estabelecidos têm peso ALTO; ausência total de cobertura sobre um fato extraordinário é um SINAL DE ALERTA (fatos extraordinários geram cobertura).
-3. Considere a data atual e priorize evidências recentes, especialmente em temas dinâmicos.
-4. Calibre o veredito com honestidade intelectual: não invente certeza que as evidências não sustentam, mas também não seja covarde quando as evidências são claras.
+2. Use apenas as evidências fornecidas que tratem desta alegação ou do mesmo tema. Checagens de agências sobre a mesma alegação têm peso MÁXIMO; notícias de veículos jornalísticos estabelecidos têm peso ALTO; itens sobre outras alegações, outros países ou datas que não se aplicam não sustentam o veredito.
+3. A ausência de cobertura NÃO é evidência de que a alegação seja falsa: boatos locais muitas vezes não aparecem na imprensa. Sem evidência relevante, o veredito é "nao_verificado".
+4. Considere a data atual e priorize evidências recentes, especialmente em temas dinâmicos.
+5. Não invente certeza que as evidências não sustentam, mas seja claro quando as evidências relevantes são claras.
 
 QUALIDADE DA ESCRITA (obrigatório):
 - Escreva SEMPRE em português do Brasil, com clareza jornalística.
@@ -1172,7 +792,12 @@ async function openaiJson({ prompt, images = [] }) {
     console.error("[OpenAI] Erro:", e.response?.data?.error?.message || e.message);
     return { data: null };
   });
-  return safeJsonParse(data?.choices?.[0]?.message?.content || "{}", {});
+  if (!data) return null;
+  return {
+    json: safeJsonParse(data?.choices?.[0]?.message?.content || "", null),
+    usage: { promptTokens: data?.usage?.prompt_tokens ?? null, completionTokens: data?.usage?.completion_tokens ?? null },
+    model: data?.model || CONFIG.OPENAI_MODEL
+  };
 }
 
 async function ollamaJson({ prompt, images=[] }) {
@@ -1188,119 +813,278 @@ async function ollamaJson({ prompt, images=[] }) {
     ]
   };
   const { data } = await axios.post(`${CONFIG.OLLAMA_HOST}/api/chat`, payload, { timeout: 120000 }).catch(e => {
-    // 🔴 [FIX] Ollama falhou (contexto, offline, etc) → retorna vazio em vez de quebrar o app
     console.error("[Ollama] Erro:", e.response?.data?.error || e.message);
     return { data: null };
   });
-  return safeJsonParse(data?.message?.content || "{}", {});
+  if (!data) return null;
+  return {
+    json: safeJsonParse(data?.message?.content || "", null),
+    usage: { promptTokens: data?.prompt_eval_count ?? null, completionTokens: data?.eval_count ?? null },
+    model: `ollama:${CONFIG.OLLAMA_MODEL}`
+  };
 }
 
-// 🔴 [NOVO] Roteador de LLM: OpenAI se houver chave, senão Ollama local
-async function llmJson(args) {
-  if (CONFIG.OPENAI_API_KEY) return openaiJson(args);
-  return ollamaJson(args);
+// Roteador de LLM: OpenAI se houver chave, senão Ollama local.
+// v1.1.0: uma falha do modelo (rede, cota, resposta inválida) vira erro explícito,
+// em vez de um veredito "não verificado" que pareceria resultado de verdade.
+class LlmError extends Error { constructor(stage, msg) { super(msg || "Falha no modelo de linguagem"); this.stage = stage; } }
+function newTrace() { return { t0: Date.now(), timings: {}, usage: { promptTokens: 0, completionTokens: 0 }, model: null, sourceErrors: [], calls: 0 }; }
+async function llmJson(args, trace = null, stage = "llm") {
+  const t = Date.now();
+  const r = CONFIG.OPENAI_API_KEY ? await openaiJson(args) : await ollamaJson(args);
+  if (trace) {
+    trace.calls++;
+    trace.timings[`${stage}Ms`] = (trace.timings[`${stage}Ms`] || 0) + (Date.now() - t);
+    if (r) {
+      trace.model = r.model;
+      if (r.usage.promptTokens != null) trace.usage.promptTokens += r.usage.promptTokens;
+      if (r.usage.completionTokens != null) trace.usage.completionTokens += r.usage.completionTokens;
+    }
+  }
+  if (!r || !r.json || typeof r.json !== "object") throw new LlmError(stage, "O modelo de linguagem não respondeu. Tente de novo em instantes.");
+  return r.json;
+}
+function traceMeta(trace) {
+  return {
+    model: trace.model || (CONFIG.OPENAI_API_KEY ? CONFIG.OPENAI_MODEL : `ollama:${CONFIG.OLLAMA_MODEL}`),
+    timings: { ...trace.timings, totalMs: Date.now() - trace.t0 },
+    usage: { ...trace.usage },
+    llmCalls: trace.calls,
+    sourceErrors: [...new Set(trace.sourceErrors)],
+    appVersion: CONFIG.APP_VERSION
+  };
 }
 
-async function buildClaimQuery(inputText, images=[]) {
+async function buildClaimQuery(inputText, images=[], trace=null) {
   const r = await llmJson({
     prompt: `Analise o conteúdo abaixo (e imagens, se houver) e extraia:
 
-1. "claim": a alegação factual CENTRAL e verificável, reescrita como uma frase clara e completa (quem, o quê, quando, onde). Se houver várias, escolha a mais importante/verificável.
+1. "claim": a alegação factual CENTRAL e verificável, reescrita como uma frase clara e completa (quem, o quê, quando, onde). Se houver várias, escolha a mais importante/verificável. Mantenha o sentido da mensagem: se a pessoa pergunta se X é verdade, a alegação é X, e não a negação de X.
 2. "query": termos de busca de 2 a 6 palavras, em português, usando os NOMES PRÓPRIOS e substantivos que apareceriam em manchetes de notícias sobre isso (nada de palavras vazias como "notícia", "verdade", "aconteceu").
 3. "is_dynamic": true se a alegação envolve eventos em andamento, pessoas vivas, política atual, esportes recentes ou qualquer coisa que muda com o tempo; false para fatos históricos/científicos estáveis.
+4. "ambiguous": true se a mensagem não traz uma alegação verificável clara: só um tema ou expressão solta (por exemplo, "vacina" ou "chá de boldo"), mais de uma leitura possível, ou uma pergunta aberta que não afirma nada; false se a alegação está clara.
+5. "clarification": se "ambiguous" for true, uma pergunta curta, em português simples, para a pessoa confirmar o que quer verificar; senão, "".
 
-Retorne JSON: { "claim": "...", "query": "...", "is_dynamic": true }
+Retorne JSON: { "claim": "...", "query": "...", "is_dynamic": true, "ambiguous": false, "clarification": "" }
 
 Conteúdo:
 ${inputText}`,
     images
+  }, trace, "extraction");
+  return {
+    claim: String(r.claim||"").trim(), query: String(r.query||"").trim(),
+    isDynamic: typeof r.is_dynamic==="boolean" ? r.is_dynamic : isDynamicClaim(inputText),
+    ambiguous: r.ambiguous === true, clarification: String(r.clarification||"").trim()
+  };
+}
+
+// v1.1.0: modo cego, só para avaliação — remove das checagens a da própria alegação avaliada
+function tokenSet(t) {
+  return new Set(String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter(w => w.length > 2));
+}
+function jaccard(a, b) {
+  const A = tokenSet(a), B = tokenSet(b);
+  if (!A.size || !B.size) return 0;
+  let inter = 0; for (const w of A) if (B.has(w)) inter++;
+  return inter / (A.size + B.size - inter);
+}
+function normUrl(u) { return String(u||"").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/[?#].*$/, "").replace(/\/+$/, ""); }
+function applyBlind(factChecks, exclude) {
+  if (!exclude) return { kept: factChecks, removed: 0 };
+  const urls = new Set((exclude.urls || []).map(normUrl).filter(Boolean));
+  const claim = exclude.claim || "";
+  const kept = factChecks.filter(fc => {
+    if ((fc.reviews || []).some(r => urls.has(normUrl(r.url)))) return false;
+    if (claim && jaccard(fc.text, claim) >= (exclude.threshold ?? 0.5)) return false;
+    return true;
   });
-  return { claim: r.claim||"", query: r.query||"", isDynamic: typeof r.is_dynamic==="boolean" ? r.is_dynamic : isDynamicClaim(inputText) };
+  return { kept, removed: factChecks.length - kept.length };
+}
+// Modo cego: também tira as notícias que reproduzem a checagem retirada (título quase igual à alegação,
+// ou título de checagem — "é falso", "checagem", "fato ou fake"... — sobre a mesma alegação).
+const FACTCHECK_TITLE_RE = /(é falso|e falso|falso que|é fake|#fake|fato ou fake|checagem|verificamos|enganos[oa]|boato|não é verdade|nao e verdade)/i;
+function applyBlindNews(news, exclude) {
+  if (!exclude || !exclude.claim) return { kept: news, removed: 0 };
+  const th = exclude.threshold ?? 0.5;
+  const kept = news.filter(n => {
+    const j = jaccard(n.title, exclude.claim);
+    if (j >= th) return false;
+    if (FACTCHECK_TITLE_RE.test(n.title || "") && j >= th / 2) return false;
+    return true;
+  });
+  return { kept, removed: news.length - kept.length };
 }
 
 function prepareEvidenceSummary({ factChecks=[], recentNews=[] }) {
   const recent = factChecks.filter(fc=>scoreRecency(fc.reviews[0]?.reviewDate||fc.claimDate)>=0.35);
-  return { allFactChecksText: summarizeFactChecks(factChecks), recentFactChecksText: summarizeFactChecks(recent), recentNewsText: summarizeRecentNews(recentNews) };
+  const older = factChecks.filter(fc=>!recent.includes(fc));
+  return { recentFactChecksText: summarizeFactChecks(recent), allFactChecksText: older.length ? summarizeFactChecks(older) : "", recentNewsText: summarizeRecentNews(recentNews) };
 }
 
-async function classifyContent({ contentText, images=[], factChecks=[], recentNews=[], claimQuery="", isDynamic=false }) {
-  const ev = prepareEvidenceSummary({ factChecks, recentNews });
+const VERDICTS = ["provavelmente_falso", "suspeito", "nao_verificado", "provavelmente_verdadeiro"];
+const RELEVANCE = ["mesma_alegacao", "relacionada", "irrelevante"];
+const isRelevant = (lab) => lab === "mesma_alegacao" || lab === "relacionada";
+const INSUFFICIENT_SUMMARY = "Não encontramos checagens nem notícias que tratem desta alegação. Por isso, a Ecoa Saúde não emite um veredito.";
+const INSUFFICIENT_REPLY = "A busca não encontrou checagens de agências nem notícias que tratem diretamente desta alegação. Isso não quer dizer que ela seja verdadeira ou falsa: boatos locais muitas vezes não aparecem na imprensa. Antes de compartilhar, procure a unidade de saúde, um profissional de saúde ou os canais oficiais do Ministério da Saúde e da secretaria de saúde do seu município.";
+
+async function classifyContent({ contentText, images=[], factChecks=[], recentNews=[], claimQuery="", isDynamic=false, trace=null }) {
+  // Só os primeiros itens vão para o modelo; só eles podem ser citados e exibidos.
+  const fcShown = factChecks.slice(0, MAX_FC_TO_MODEL);
+  const newsShown = recentNews.slice(0, MAX_NEWS_TO_MODEL);
+  fcShown.forEach((fc, i) => { fc.id = `F${i + 1}`; });
+  newsShown.forEach((n, i) => { n.id = `N${i + 1}`; });
+  const ev = prepareEvidenceSummary({ factChecks: fcShown, recentNews: newsShown });
   const r = await llmJson({
     prompt: `DATA ATUAL: ${new Date().toLocaleDateString("pt-BR", { day:"2-digit", month:"long", year:"numeric" })}
 CONSULTA PESQUISADA: ${claimQuery||"não informada"}
 TEMA DINÂMICO (evento em andamento): ${isDynamic?"SIM — priorize as notícias mais recentes sobre checagens antigas":"não"}
 
 ═══ DEFINIÇÃO DOS VEREDITOS ═══
-- provavelmente_falso: as evidências CONTRADIZEM a alegação (checagens desmentem, ou fatos estabelecidos são incompatíveis)
-- suspeito: sinais de manipulação, sensacionalismo ou distorção; evidências parcialmente contrárias; alegação extraordinária sem nenhuma cobertura jornalística
-- nao_verificado: evidências insuficientes para confirmar OU negar (seja honesto sobre isso)
-- provavelmente_verdadeiro: múltiplas fontes confiáveis e independentes CONFIRMAM a alegação
+- provavelmente_falso: evidências RELEVANTES contradizem a alegação (checagens desmentem esta alegação ou uma equivalente, ou fontes confiáveis mostram fatos incompatíveis com ela)
+- suspeito: segundo evidências relevantes, a alegação distorce, exagera ou tira de contexto um fato, ou as evidências relevantes são parcialmente contrárias
+- nao_verificado: não há evidência relevante suficiente para confirmar ou negar. Use este veredito sempre que as checagens e notícias abaixo não tratarem desta alegação. A ausência de cobertura não é evidência de falsidade.
+- provavelmente_verdadeiro: fontes confiáveis e independentes, entre as evidências abaixo, confirmam a alegação
 
-═══ CALIBRAÇÃO DA CONFIANÇA ═══
-0.90-1.00 → checagens diretas de agências sobre ESTA alegação específica
-0.70-0.89 → forte convergência de veículos confiáveis
-0.50-0.69 → evidência parcial ou indireta
-0.30-0.49 → pouca evidência, veredito provisório
+═══ RELEVÂNCIA DAS EVIDÊNCIAS ═══
+Classifique CADA item das listas abaixo (F1, F2... e N1, N2...):
+- "mesma_alegacao": trata da mesma alegação ou de uma equivalente
+- "relacionada": mesmo tema, mas outra alegação (por exemplo, outra afirmação sobre a mesma vacina)
+- "irrelevante": outro assunto, outro país sem relação com a alegação, ou informação que não se aplica à alegação
+Baseie o veredito apenas em itens "mesma_alegacao" ou "relacionada".
 
 ═══ FORMATO DA RESPOSTA (JSON) ═══
 {
   "verdict": "um dos 4 vereditos",
-  "confidence": 0.0,
   "summary": "2-3 frases diretas: o veredito e o motivo principal, citando a evidência mais forte",
-  "reasons": ["3 a 5 motivos ESPECÍFICOS, cada um citando fonte e data das evidências abaixo (ex: 'O Estadão noticiou em 05/05/2026 que...'). PROIBIDO motivos genéricos."],
-  "reply": "Conclusão completa em 4-8 frases: (1) contextualize a alegação; (2) o que as evidências mostram, com fontes e datas; (3) o que permanece incerto, se algo; (4) orientação prática e específica ao leitor. Escreva como o parágrafo final de uma checagem profissional publicada."
+  "reasons": [{"text": "motivo ESPECÍFICO, citando o veículo e a data (ex: 'O Estadão noticiou em 05/05/2026 que...')", "sources": ["F1"]}],
+  "reply": "Conclusão completa em 4-8 frases: (1) contextualize a alegação; (2) o que as evidências mostram, com fontes e datas; (3) o que permanece incerto, se algo; (4) orientação prática e específica ao leitor. Escreva como o parágrafo final de uma checagem profissional publicada.",
+  "evidence": [{"id": "F1", "relevance": "mesma_alegacao"}, {"id": "N1", "relevance": "irrelevante"}]
 }
+Regras: escreva de 3 a 5 motivos; cada motivo deve citar em "sources" os ids das evidências relevantes que o sustentam; não cite itens irrelevantes. Se não houver evidência relevante, use "nao_verificado" e explique, em um motivo com "sources" vazio, o que não foi encontrado.
 
 ═══ CONTEÚDO A VERIFICAR ═══
 ${contentText}
 
-═══ CHECAGENS DE AGÊNCIAS (peso máximo) ═══
+═══ CHECAGENS DE AGÊNCIAS PUBLICADAS NOS ÚLTIMOS 90 DIAS ═══
 ${ev.recentFactChecksText}
 
-${ev.allFactChecksText}
+═══ CHECAGENS DE AGÊNCIAS MAIS ANTIGAS ═══
+${ev.allFactChecksText || "Nenhuma."}
 
-═══ NOTÍCIAS RECENTES (peso alto) ═══
+═══ NOTÍCIAS RECENTES ═══
 ${ev.recentNewsText}`,
     images
-  });
-  return {
-    verdict: r.verdict||"nao_verificado",
-    confidence: typeof r.confidence==="number" ? Math.max(0,Math.min(1,r.confidence)) : 0.5,
-    summary: r.summary||"Não foi possível concluir.",
-    reasons: Array.isArray(r.reasons) ? r.reasons : [],
-    reply: r.reply||"Não foi possível gerar uma análise completa. Tente novamente."
+  }, trace, "classification");
+
+  // Relevância atribuída pelo modelo a cada item (itens sem rótulo ficam "nao_avaliada")
+  const rel = new Map();
+  for (const e of (Array.isArray(r.evidence) ? r.evidence : [])) {
+    const id = String(e?.id || "").trim().toUpperCase();
+    const lab = String(e?.relevance || "").trim().toLowerCase();
+    if (/^[FN]\d+$/.test(id) && RELEVANCE.includes(lab)) rel.set(id, lab);
+  }
+  fcShown.forEach(fc => { fc.relevance = rel.get(fc.id) || "nao_avaliada"; });
+  newsShown.forEach(n => { n.relevance = rel.get(n.id) || "nao_avaliada"; });
+  const known = new Set([...fcShown, ...newsShown].map(x => x.id));
+
+  // Motivos com as fontes citadas (só ids conhecidos e não irrelevantes)
+  const reasons = (Array.isArray(r.reasons) ? r.reasons : []).map(x => typeof x === "string"
+    ? { text: x.trim(), sources: [] }
+    : { text: String(x?.text || "").trim(),
+        sources: [...new Set((Array.isArray(x?.sources) ? x.sources : []).map(v => String(v).trim().toUpperCase()))]
+          .filter(v => known.has(v) && rel.get(v) !== "irrelevante") }
+  ).filter(x => x.text);
+
+  const fcRel = fcShown.filter(fc => isRelevant(fc.relevance));
+  const newsRel = newsShown.filter(n => isRelevant(n.relevance));
+  const level = fcShown.some(fc => fc.relevance === "mesma_alegacao") ? "checagem_da_alegacao"
+    : fcRel.length ? "checagens_relacionadas" : newsRel.length ? "noticias" : "insuficiente";
+
+  // Evidência insuficiente: um veredito diferente de "não verificado" precisa citar ao menos uma fonte relevante.
+  let verdict = VERDICTS.includes(r.verdict) ? r.verdict : "nao_verificado";
+  const citesRelevant = reasons.some(x => x.sources.some(id => isRelevant(rel.get(id))));
+  const out = {
+    verdict,
+    summary: String(r.summary || "").trim() || "Não foi possível concluir.",
+    reasons,
+    reply: String(r.reply || "").trim() || "Não foi possível gerar uma análise completa. Tente novamente.",
+    downgraded: false,
+    evidence: { level, factChecks: fcShown.length, factChecksRelevant: fcRel.length, news: newsShown.length, newsRelevant: newsRel.length }
   };
+  if (verdict !== "nao_verificado" && !citesRelevant) {
+    out.modelOutput = { verdict, summary: out.summary, reasons: out.reasons, reply: out.reply };
+    out.verdict = "nao_verificado";
+    out.downgraded = true;
+    out.summary = INSUFFICIENT_SUMMARY;
+    out.reply = INSUFFICIENT_REPLY;
+    out.reasons = [{ text: "Nenhuma das checagens ou notícias encontradas trata diretamente desta alegação.", sources: [] }];
+  }
+  return out;
 }
 
-async function analyzeText(text) {
-  const ci = await buildClaimQuery(text);
-  const query = ci.query||text;
-  const [factChecks, recentNews] = await Promise.all([searchFactChecks(query), searchRecentNews(query)]);
-  const result = await classifyContent({ contentText:`Texto:\n${text}\n\nAlegação:\n${ci.claim||"não identificada"}`, factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(text) });
-  return { inputType:"texto", ...result, claimQuery:query, factChecks, recentNews };
+// Busca nas duas fontes em paralelo, com tempo medido e modo cego opcional (avaliação)
+// Se o modelo não gerar a consulta, só as primeiras palavras vão para a busca (nunca a mensagem inteira)
+function shortQuery(t, n = 8) { return String(t || "").replace(/\s+/g, " ").trim().split(" ").slice(0, n).join(" "); }
+
+async function retrieveEvidence(query, trace, exclude = null) {
+  const t = Date.now();
+  let [factChecks, recentNews] = await Promise.all([searchFactChecks(query, trace), searchRecentNews(query, trace)]);
+  trace.timings.retrievalMs = Date.now() - t;
+  let blindRemoved = 0, blindRemovedNews = 0;
+  if (exclude) {
+    const b = applyBlind(factChecks, exclude); factChecks = b.kept; blindRemoved = b.removed;
+    const bn = applyBlindNews(recentNews, exclude); recentNews = bn.kept; blindRemovedNews = bn.removed;
+  }
+  return { factChecks, recentNews, blindRemoved, blindRemovedNews };
 }
-async function analyzeLink(url) {
+
+async function analyzeText(text, opts = {}) {
+  const trace = newTrace();
+  const ci = await buildClaimQuery(text, [], trace);
+  // v1.1.0: mensagem ambígua → a pessoa confirma ou reescreve antes da verificação
+  if (ci.ambiguous && !opts.confirmed) {
+    return { status:"needs_clarification", inputType:"texto", claimText: ci.claim, clarification: ci.clarification, originalText: text, meta: traceMeta(trace) };
+  }
+  const query = ci.query||shortQuery(text);
+  const { factChecks, recentNews, blindRemoved, blindRemovedNews } = await retrieveEvidence(query, trace, opts.exclude);
+  const result = await classifyContent({ contentText:`Texto:\n${text}\n\nAlegação:\n${ci.claim||"não identificada"}`, factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(text), trace });
+  return { status:"ok", inputType:"texto", ...result, claimText: ci.claim, extractionAmbiguous: ci.ambiguous, claimQuery:query, factChecks, recentNews, ...(opts.exclude ? { blindRemoved, blindRemovedNews } : {}), meta: traceMeta(trace) };
+}
+async function analyzeLink(url, opts = {}) {
+  const trace = newTrace();
   const page = await scrapeUrl(url);
   const text = `URL: ${page.url}\nTítulo: ${page.title}\nDescrição: ${page.description}\nConteúdo:\n${page.bodyText}`;
-  const ci = await buildClaimQuery(text);
-  const query = ci.query||page.title||url;
-  const [factChecks, recentNews] = await Promise.all([searchFactChecks(query), searchRecentNews(query)]);
-  const result = await classifyContent({ contentText:`${text}\n\nAlegação:\n${ci.claim||"não identificada"}`, factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(text) });
-  return { inputType:"link", ...result, page, claimQuery:query, factChecks, recentNews };
+  const ci = await buildClaimQuery(text, [], trace);
+  const query = ci.query||shortQuery(page.title)||getSourceDomain(url);
+  const { factChecks, recentNews, blindRemoved, blindRemovedNews } = await retrieveEvidence(query, trace, opts.exclude);
+  const result = await classifyContent({ contentText:`${text}\n\nAlegação:\n${ci.claim||"não identificada"}`, factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(text), trace });
+  return { status:"ok", inputType:"link", ...result, page, claimText: ci.claim, claimQuery:query, factChecks, recentNews, ...(opts.exclude ? { blindRemoved, blindRemovedNews } : {}), meta: traceMeta(trace) };
 }
 async function imageToBase64(p) { return (await fs.readFile(p)).toString("base64"); }
 async function analyzeImage(imagePath, caption="") {
-  const aiDetection = await detectAIInImage(imagePath);
+  const trace = newTrace();
+  // v1.1.0: a triagem heurística não é validada; sem rótulo nem escore na interface.
+  // Os valores brutos só são calculados e devolvidos (pela API) com MEDIA_SCREENING_RESEARCH=true.
+  const mediaScreening = CONFIG.MEDIA_SCREENING_RESEARCH ? screeningForResearch(await detectAIInImage(imagePath)) : null;
   const heatmapPath = await generateHeatmap(imagePath);
   const heatmapBase64 = heatmapPath ? await imageToBase64(heatmapPath) : null;
   if (heatmapPath) await cleanup(heatmapPath);
-  
+
   const b64 = await imageToBase64(imagePath);
-  const ci = await buildClaimQuery(`Legenda: ${caption||"sem legenda"}`, [b64]);
-  const query = ci.query||caption||"imagem";
-  const [factChecks, recentNews] = await Promise.all([searchFactChecks(query), searchRecentNews(query)]);
-  const result = await classifyContent({ contentText:`Legenda: ${caption||"sem legenda"}\n\nAlegação:\n${ci.claim||"não identificada"}`, images:[b64], factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(caption) });
-  return { inputType:"imagem", ...result, claimQuery:query, factChecks, recentNews, aiDetection, heatmapBase64 };
+  const ci = await buildClaimQuery(`Legenda: ${caption||"sem legenda"}`, [b64], trace);
+  const query = ci.query||shortQuery(caption)||"imagem";
+  const { factChecks, recentNews } = await retrieveEvidence(query, trace);
+  const result = await classifyContent({ contentText:`Legenda: ${caption||"sem legenda"}\n\nAlegação:\n${ci.claim||"não identificada"}`, images:[b64], factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(caption), trace });
+  return { status:"ok", inputType:"imagem", ...result, claimText: ci.claim, claimQuery:query, factChecks, recentNews, heatmapBase64, ...(mediaScreening ? { mediaScreening } : {}), meta: traceMeta(trace) };
+}
+// Valores brutos da triagem, sem rótulo categórico, para pesquisa
+function screeningForResearch(d) {
+  if (!d) return null;
+  return {
+    uncalibrated: true,
+    heuristicScore: d.aiProbability,
+    indicators: Object.entries(d.techniques || {}).map(([k, v]) => ({ name: k, value: v?.value ?? null, threshold: v?.threshold ?? null, fired: (v?.score || 0) > 0 }))
+  };
 }
 async function runFfmpeg(args) { return execFileAsync(ffmpegPath, args); }
 async function extractFrames(videoPath, outputDir) {
@@ -1344,6 +1128,7 @@ async function transcribeWithWhisper(audioPath) {
   } catch(e) { console.error("Whisper:",e.message); return ""; }
 }
 async function analyzeVideo(videoPath, caption="") {
+  const trace = newTrace();
   const { v4:uuidv4 } = require("uuid");
   const framesDir = path.join(CONFIG.TEMP_DIR,`frames-${uuidv4()}`);
   const audioPath = path.join(CONFIG.TEMP_DIR,`audio-${uuidv4()}.wav`);
@@ -1358,9 +1143,11 @@ async function analyzeVideo(videoPath, caption="") {
       console.log("[Vídeo] FFmpeg não disponível. Retornando análise básica.");
       const ctx = `Legenda: ${caption||"sem legenda"}\nTranscrição: indisponível (ffmpeg não instalado)`;
       const query = caption||"video";
-      const [factChecks, recentNews] = await Promise.all([searchFactChecks(query), searchRecentNews(query)]);
-      const result = await classifyContent({ contentText:`${ctx}\n\nAlegação: não identificada`, images:[], factChecks, recentNews, claimQuery:query, isDynamic:isDynamicClaim(ctx) });
+      const { factChecks, recentNews } = await retrieveEvidence(query, trace);
+      const result = await classifyContent({ contentText:`${ctx}\n\nAlegação: não identificada`, images:[], factChecks, recentNews, claimQuery:query, isDynamic:isDynamicClaim(ctx), trace });
       return { 
+        status:"ok",
+        meta: traceMeta(trace),
         inputType:"video", 
         ...result, 
         transcript:"[FFmpeg não instalado - análise básica]", 
@@ -1374,256 +1161,117 @@ async function analyzeVideo(videoPath, caption="") {
     }
     
     for (let i = 0; i < framePaths.length; i++) {
-      const aiDetection = await detectAIInImage(framePaths[i]);
-      frameAnalyses.push({ frameNum: i + 1, ...aiDetection });
+      if (CONFIG.MEDIA_SCREENING_RESEARCH) frameAnalyses.push({ frameNum: i + 1, ...screeningForResearch(await detectAIInImage(framePaths[i])) });
       frameBase64s.push(await imageToBase64(framePaths[i]));
     }
     
     let transcript="";
     if (await extractAudio(videoPath,audioPath)) transcript = await transcribeWithWhisper(audioPath);
     const ctx=`Legenda: ${caption||"sem legenda"}\nTranscrição: ${transcript||"indisponível"}`;
-    const ci = await buildClaimQuery(ctx, frameBase64s);
-    const query = ci.query||caption||transcript||"video";
-    const [factChecks, recentNews] = await Promise.all([searchFactChecks(query), searchRecentNews(query)]);
-    const result = await classifyContent({ contentText:`${ctx}\n\nAlegação:\n${ci.claim||"não identificada"}`, images:frameBase64s, factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(ctx) });
-    return { inputType:"video", ...result, transcript, claimQuery:query, factChecks, recentNews, frameAnalyses, frameBase64s, ffmpegAvailable: true };
+    const ci = await buildClaimQuery(ctx, frameBase64s, trace);
+    const query = ci.query||shortQuery(caption)||shortQuery(transcript)||"video";
+    const { factChecks, recentNews } = await retrieveEvidence(query, trace);
+    const result = await classifyContent({ contentText:`${ctx}\n\nAlegação:\n${ci.claim||"não identificada"}`, images:frameBase64s, factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(ctx), trace });
+    return { status:"ok", inputType:"video", ...result, claimText: ci.claim, transcript, claimQuery:query, factChecks, recentNews, framesAnalyzed: framePaths.length, ...(frameAnalyses.length ? { frameAnalyses } : {}), frameBase64s, ffmpegAvailable: true, meta: traceMeta(trace) };
   } finally { await cleanup(framesDir); await cleanup(audioPath); }
 }
 
+const MEDIA_NOTE = "A Ecoa Saúde não determina se uma imagem foi gerada por inteligência artificial. Uma imagem gerada por IA não é necessariamente desinformação, e uma foto autêntica pode acompanhar uma alegação falsa. Por isso, o relatório avalia a alegação que acompanha a imagem.";
+const MEDIA_NOTE_VIDEO = "A Ecoa Saúde não determina se um vídeo foi gerado ou alterado por inteligência artificial. Um vídeo gerado por IA não é necessariamente desinformação, e um vídeo autêntico pode acompanhar uma alegação falsa. Por isso, o relatório avalia a alegação que acompanha o vídeo.";
+const EVIDENCE_LEVEL_LABELS = {
+  checagem_da_alegacao: "Há checagem desta alegação",
+  checagens_relacionadas: "Há checagens de alegações parecidas",
+  noticias: "Há só notícias sobre o tema",
+  insuficiente: "Evidência insuficiente"
+};
+function fmtDateBr(d) { const t = Date.parse(d || ""); return isNaN(t) ? "" : new Date(t).toLocaleDateString("pt-BR"); }
+function plural(n, um, varios) { return `${n} ${n === 1 ? um : varios}`; }
+
 function formatResultHtml(result) {
-  // 🔴 [NOVO] Descrições de cada técnica de detecção de IA
-  const TECH_DESCRIPTIONS = {
-    "EXIF": "Metadados da câmera (data, modelo, lente). Fotos reais costumam ter EXIF; imagens geradas por IA quase nunca têm.",
-    "Frequência": "Distribuição de altas/baixas frequências. IA tende a gerar imagens com poucas altas frequências (menos detalhes finos naturais).",
-    "Gradiente": "Intensidade média das transições entre pixels. Imagens de IA costumam ter gradientes muito suaves.",
-    "Bloom Halo": "Halos de luz ao redor de objetos brilhantes. IA frequentemente cria brilhos artificiais exagerados.",
-    "Contraste": "Uniformidade do contraste pela imagem. IA tende a aplicar contraste muito uniforme e artificial.",
-    "Over-Smooth": "Suavização excessiva (efeito 'plástico'). Típico de imagens geradas, que perdem textura natural.",
-    "Luz Incons.": "Inconsistências na iluminação. Sombras que vêm de direções impossíveis indicam manipulação ou IA.",
-    "Variância": "Variação de brilho dos pixels. IA gera imagens com baixa variância (muito homogêneas).",
-    "Entropia": "Complexidade/aleatoriedade da imagem. Imagens de IA têm entropia mais baixa (padrões repetitivos).",
-    "Bordas": "Proporção de transições abruptas. IA cria bordas muito limpas e perfeitas, sem ruído natural.",
-    "Suavidade": "Proporção de áreas lisas. Imagens de IA têm muitas regiões artificialmente suaves.",
-    "RGB": "Uniformidade entre canais de cor. IA pode gerar distribuições de cor não-naturais.",
-    "Saturação": "Nível de saturação das cores. IA frequentemente produz cores saturadas demais.",
-    "Banding": "Faixas de cor (posterização). Transições de cor em degraus indicam geração artificial.",
-    "Repetição": "Padrões de pixels repetidos. IA tende a repetir texturas de forma não-natural.",
-    "Mãos Anomalas": "Anomalias em pele/mãos (dedos extras, deformações). Erro clássico de geradores de IA.",
-    "Reflexos": "Reflexos perfeitos demais em superfícies. IA cria reflexos uniformes irreais.",
-    "Patches": "Áreas suspeitas tipo insígnias/placas. IA gera texto e símbolos deformados.",
-    "Material": "Inconsistência de materiais/superfícies. Texturas que mudam de forma fisicamente impossível.",
-    "Bordas Anom.": "Bordas com transições não-naturais entre objetos. Falta de blending realista.",
-    "Formato": "Tipo de arquivo. PNG/WebP são mais comuns em imagens geradas por IA."
-  };
-  function techDescription(name) {
-    const clean = name.replace(/^\d+_/, '').replace(/_/g, ' ');
-    return TECH_DESCRIPTIONS[clean] || "Técnica de análise forense de imagem para detecção de IA.";
-  }
-
   const vm = {
-    provavelmente_falso:      { label:"FALSO",         cls:"vf", bar:"#e8e8e8" },
-    suspeito:                 { label:"SUSPEITO",       cls:"vs", bar:"#b0b0b0" },
-    nao_verificado:           { label:"NÃO VERIFICADO", cls:"vn", bar:"#888" },
-    provavelmente_verdadeiro: { label:"VERDADEIRO",     cls:"vt", bar:"#fff" }
+    provavelmente_falso:      { label:"PROVAVELMENTE FALSO",      cls:"vf" },
+    suspeito:                 { label:"SUSPEITO",                 cls:"vs" },
+    nao_verificado:           { label:"NÃO VERIFICADO",           cls:"vn" },
+    provavelmente_verdadeiro: { label:"PROVAVELMENTE VERDADEIRO", cls:"vt" }
   };
-  const v = vm[result.verdict] || { label: result.verdict.toUpperCase(), cls:"vn", bar:"#888" };
-  const pct = Math.round((result.confidence||0)*100);
+  const v = vm[result.verdict] || { label: String(result.verdict || "").toUpperCase(), cls:"vn" };
   const ts = new Date().toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
-  const typeLabel = { texto:"TEXTO", link:"LINK", imagem:"IMAGEM", video:"VÍDEO" }[result.inputType] || result.inputType.toUpperCase();
+  const typeLabel = { texto:"TEXTO", link:"LINK", imagem:"IMAGEM", video:"VÍDEO" }[result.inputType] || String(result.inputType || "").toUpperCase();
+  const isNew = !!result.evidence; // relatórios gerados a partir da versão 1.1.0
 
-  // AI Detection Section
-  let aiSection = "";
-  if (result.aiDetection) {
-    const aiPct = Math.round((result.aiDetection.aiProbability || 0) * 100);
-    const techList = Object.values(result.aiDetection.techniques || {});
-    const firedCount = techList.filter(t => (t && t.score) > 0).length;
-    const source = result.aiDetection.source || 'unknown';
-    const isAPI = source.includes('replicate');
-    
-    const aiStatus = aiPct > 70 ? "⚠️ POSSÍVEL IA" : aiPct > 40 ? "⚠️ SUSPEITA" : "✓ POUCOS SINAIS DE IA";
-    const aiColor = aiPct > 70 ? "#C62828" : aiPct > 40 ? "#B45F06" : "#2E8B57";
-    
-    aiSection = `<div style="background: #EEF3FC; border: 1px solid #CCDAF3; border-radius: 18px; padding: 20px; margin-bottom: 20px;">
-      <div style="font-size: 12px; color: #2560CC; text-transform: uppercase; font-weight: 700; margin-bottom: 16px;">
-        🔍 Detecção de IA ${isAPI ? '(via Replicate 🤖)' : '(análise local)'}
-      </div>
-      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px;">
-        <div>
-          <div style="color: #6B7280; font-size: 12px; margin-bottom: 8px;">Escore de IA (heurístico)</div>
-          <div style="font-size: 28px; font-weight: 700; color: ${aiColor};">${aiPct}%</div>
-          <div style="color: #4A5260; font-size: 12px; margin-top: 4px;">${aiStatus}</div>
-        </div>
-        <div>
-          <div style="color: #6B7280; font-size: 12px; margin-bottom: 8px;">Indicadores ativados</div>
-          <div style="font-size: 28px; font-weight: 700; color: #2560CC;">${firedCount}/${techList.length || 22}</div>
-          <div style="color: #4A5260; font-size: 12px; margin-top: 4px;">${isAPI ? 'Modelo IA' : 'Triagem heurística'}</div>
-        </div>
-        <div>
-          <div style="color: #6B7280; font-size: 12px; margin-bottom: 8px;">Classificação</div>
-          <div style="font-size: 14px; font-weight: 600; color: #2560CC; word-break: break-word; margin-top: 8px;">${escapeHtml(result.aiDetection.label || 'N/A')}</div>
-        </div>
-      </div>
-      ${result.aiDetection.noiseScore !== undefined ? `
-        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding-top: 12px; border-top: 1px solid #E3E6EB;">
-          <div><span style="color: #6B7280; font-size: 11px;">Ruído Detectado:</span> <span style="color: #2560CC; font-weight: 600;">${Math.round((result.aiDetection.noiseScore || 0) * 100)}%</span></div>
-          <div><span style="color: #6B7280; font-size: 11px;">Artefatos:</span> <span style="color: #2560CC; font-weight: 600;">${Math.round((result.aiDetection.artifactScore || 0) * 100)}%</span></div>
-        </div>
-      ` : ''}
-      ${result.heatmapBase64 ? `<div style="margin-top: 16px;"><div style="font-size: 12px; color: #6B7280; margin-bottom: 8px;">Mapa de textura local (desvio-padrão, janelas 7×7):</div><img src="data:image/png;base64,${result.heatmapBase64}" style="width: 100%; max-width: 500px; border-radius: 4px; border: 1px solid #E3E6EB;"><div style="color: #6B7280; font-size: 11px; margin-top: 8px;">Azul = regiões lisas · Vermelho = regiões com muita textura. Apoio à inspeção visual, não é prova.</div></div>` : ""}
-      <div style="color: #6B7280; font-size: 11px; margin-top: 12px;">Triagem experimental, com limiares ainda não calibrados: fotos reais e capturas de tela podem receber escore alto. Confirme com a origem da imagem.</div>
-    </div>`;
-  }
-  
-  // Video Frames Analysis
-  let videoFramesSection = "";
-  if (result.frameAnalyses && result.frameAnalyses.length > 0) {
-    const avgAI = (result.frameAnalyses.reduce((a, f) => a + f.aiProbability, 0) / result.frameAnalyses.length * 100).toFixed(0);
-    videoFramesSection = `<div style="background: #EEF3FC; border: 1px solid #CCDAF3; border-radius: 18px; padding: 20px; margin-bottom: 20px;">
-      <div style="font-size: 12px; color: #2560CC; text-transform: uppercase; font-weight: 700; margin-bottom: 16px;">🎬 Análise de Frames - Técnicas Ativadas</div>
-      <div style="margin-bottom: 16px; padding: 8px; background: #F4F6F9; border-radius: 4px; color: #4A5260; font-size: 12px;">Escore de IA (média dos frames): <span style="color: #2560CC; font-weight: 700;">${avgAI}%</span></div>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 16px;">`;
-    
-    result.frameAnalyses.forEach((frame, idx) => {
-      const frameAiPct = Math.round((frame.aiProbability || 0) * 100);
-      const frameColor = frameAiPct > 70 ? "#C62828" : frameAiPct > 40 ? "#B45F06" : "#2E8B57";
-      const frameLabel = frameAiPct > 70 ? "POSSÍVEL IA" : frameAiPct > 40 ? "SUSPEITO" : "POUCOS SINAIS";
-      
-      // 🔴 Separar técnicas ativadas (IA) das limpas (OK)
-      const techniques = frame.techniques || {};
-      const allTechs = Object.entries(techniques);
-      const activeTechniques = allTechs.filter(([_, t]) => t.score > 0).sort((a, b) => b[1].score - a[1].score);
-      const cleanTechniques = allTechs.filter(([_, t]) => t.score <= 0);
-      
-      // Cards de técnicas ativadas (suspeitas de IA)
-      const activeCards = activeTechniques.length > 0 
-        ? activeTechniques.map(([name, tech]) => {
-            const cleanName = name.replace(/^\d+_/, '').replace(/_/g, ' ');
-            const desc = escapeHtml(techDescription(name));
-            return `<div style="background: rgba(229,57,53,0.08); border: 1px solid rgba(229,57,53,0.3); border-radius: 6px; padding: 10px 12px;">
-              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                <span style="color: #1F242C; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 5px;">
-                  ${escapeHtml(cleanName)}
-                  <span class="tech-info" tabindex="0" data-tip="${desc}">!</span>
-                </span>
-                <span style="color: #C62828; font-size: 11px; font-weight: 700;">⚠ IA</span>
-              </div>
-              <div style="color: #C62828; font-size: 16px; font-weight: 700; margin-top: 4px; font-family: 'Barlow Condensed', sans-serif;">${tech.value}</div>
-            </div>`;
-          }).join('') 
-        : `<div style="grid-column: 1/-1; color: #2E8B57; font-size: 14px; padding: 12px; text-align: center; background: rgba(67,160,71,0.08); border-radius: 6px;">✓ Nenhuma anomalia de IA detectada</div>`;
-      
-      // Cards de técnicas limpas (compactos)
-      const cleanCards = cleanTechniques.map(([name, tech]) => {
-        const cleanName = name.replace(/^\d+_/, '').replace(/_/g, ' ');
-        const desc = escapeHtml(techDescription(name));
-        return `<div style="background: rgba(67,160,71,0.05); border: 1px solid rgba(67,160,71,0.2); border-radius: 6px; padding: 8px 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-            <span style="color: #5B6370; font-size: 12px; display: flex; align-items: center; gap: 5px;">
-              ${escapeHtml(cleanName)}
-              <span class="tech-info" tabindex="0" data-tip="${desc}">!</span>
-            </span>
-            <span style="color: #2E8B57; font-size: 11px;">✓</span>
-          </div>
-          <div style="color: #2E8B57; font-size: 13px; font-weight: 600; margin-top: 2px; font-family: 'Barlow Condensed', sans-serif;">${tech.value}</div>
-        </div>`;
-      }).join('');
-      
-      videoFramesSection += `<div style="padding: 14px; background: #F4F6F9; border: 2px solid ${frameColor}40; border-radius: 8px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-          <div style="font-weight: 600; color: #14171C; font-size: 17px;">📹 Frame ${frame.frameNum}</div>
-          <div style="background: ${frameColor}20; color: ${frameColor}; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 12px; text-transform: uppercase; letter-spacing: 0.05em;">${frameLabel}</div>
-        </div>
-        
-        <!-- Frame com overlay de bolinhas marcando rastros de IA -->
-        <div style="position: relative; width: 100%; margin-bottom: 12px; background: #000; border-radius: 4px; box-sizing: border-box; line-height: 0;">
-          <img src="data:image/jpeg;base64,${result.frameBase64s[idx]}" style="width: 100%; height: auto; border-radius: 4px; display: block; box-shadow: 0 4px 8px rgba(0,0,0,0.5); border: 1px solid #E3E6EB;">
-          <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: 4px; pointer-events: none;">
-            ${(frame.aiTraceDots && frame.aiTraceDots.length > 0 && frameAiPct > 40) ? frame.aiTraceDots.map(dot => {
-              const dotColor = dot.type === 'bloom' ? '#FFD700' : dot.type === 'edge' ? '#FF5252' : '#40C4FF';
-              const size = 10 + Math.round(dot.intensity * 14);
-              return `<div style="position: absolute; top: ${(dot.y*100).toFixed(1)}%; left: ${(dot.x*100).toFixed(1)}%; width: ${size}px; height: ${size}px; transform: translate(-50%,-50%); border-radius: 50%; border: 2px solid ${dotColor}; background: ${dotColor}33; box-shadow: 0 0 ${size}px ${dotColor}aa; animation: pulse-dot 2s infinite;"></div>`;
-            }).join('') : ''}
-          </div>
-        </div>
-        
-        ${(frame.aiTraceDots && frame.aiTraceDots.length > 0 && frameAiPct > 40) ? `
-        <!-- Legenda das bolinhas -->
-        <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; padding: 8px 12px; background: #F4F6F9; border-radius: 6px; font-size: 11px; color: #4A5260;">
-          <span style="display: flex; align-items: center; gap: 5px;"><span style="width: 10px; height: 10px; border-radius: 50%; border: 2px solid #FFD700; background: #FFD70033; display: inline-block;"></span> Bloom/Halo</span>
-          <span style="display: flex; align-items: center; gap: 5px;"><span style="width: 10px; height: 10px; border-radius: 50%; border: 2px solid #FF5252; background: #FF525233; display: inline-block;"></span> Bordas artificiais</span>
-          <span style="display: flex; align-items: center; gap: 5px;"><span style="width: 10px; height: 10px; border-radius: 50%; border: 2px solid #40C4FF; background: #40C4FF33; display: inline-block;"></span> Luz inconsistente</span>
-          <span style="margin-left: auto; color: #6B7280;">${frame.aiTraceDots.length} rastros marcados</span>
-        </div>
-        ` : ''}
-        
-        <!-- Barra de IA Detectada -->
-        <div style="padding: 12px 14px; background: #F4F6F9; border-radius: 6px; margin-bottom: 14px; border-left: 4px solid ${frameColor}; display: flex; align-items: center; justify-content: space-between;">
-          <span style="color: #4A5260; font-size: 14px; font-weight: 600;">Escore de IA</span>
-          <span style="color: ${frameColor}; font-size: 32px; font-weight: 700; line-height: 1;">${frameAiPct}%</span>
-        </div>
-        
-        <!-- Técnicas que acusaram IA -->
-        <div style="font-size: 12px; color: #C62828; margin-bottom: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;">⚠ Indicadores de IA (${activeTechniques.length})</div>
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-bottom: 16px;">
-          ${activeCards}
-        </div>
-        
-        <!-- Técnicas limpas (verificações OK) -->
-        <div style="font-size: 12px; color: #2E8B57; margin-bottom: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;">✓ Verificações OK (${cleanTechniques.length})</div>
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px;">
-          ${cleanCards}
-        </div>
-      </div>`;
-    });
-    videoFramesSection += `</div></div>`;
-  } else if (result.inputType === "video" && !result.ffmpegAvailable) {
-    // 🔴 [NOVO] Mensagem quando ffmpeg não está disponível
-    videoFramesSection = `<div style="background: #FDF5EA; border: 1px solid #F1DDBE; border-radius: 18px; padding: 20px; margin-bottom: 20px;">
-      <div style="font-size: 12px; color: #B45F06; text-transform: uppercase; font-weight: 700; margin-bottom: 12px;">⚠️ Análise de Frames Indisponível</div>
-      <div style="color: #4A5260; font-size: 13px; line-height: 1.5;">
-        <p>FFmpeg não está instalado. Para analisar frames de vídeos, instale:</p>
-        <div style="background: #F4F6F9; padding: 10px; border-radius: 4px; font-family: monospace; margin: 8px 0; font-size: 12px; color: #2560CC;">
-          npm install ffmpeg-static
-        </div>
-        <p style="margin-top: 12px;">Análise factual e de IA por metadata foi realizada. Para análise completa com extração de frames, instale ffmpeg-static.</p>
-      </div>
+  const fcAll = result.factChecks || [];
+  const newsAll = result.recentNews || [];
+  const byId = new Map();
+  for (const fc of fcAll) if (fc.id) byId.set(fc.id, { kind: "fc", item: fc });
+  for (const n of newsAll) if (n.id) byId.set(n.id, { kind: "news", item: n });
+  const relTag = (lab) => lab === "mesma_alegacao" ? `<span class="rel-tag rel-same">Mesma alegação</span>`
+    : lab === "relacionada" ? `<span class="rel-tag rel-rel">Alegação relacionada</span>` : "";
+
+  // Descrição da evidência disponível (substitui a antiga "confiança" em porcentagem)
+  let evidenceRight = "";
+  if (isNew) {
+    const e = result.evidence;
+    evidenceRight = `<div class="verdict-right">
+      <div class="ev-level">${escapeHtml(EVIDENCE_LEVEL_LABELS[e.level] || "")}</div>
+      <div class="ev-counts">Checagens relevantes: ${e.factChecksRelevant} de ${e.factChecks}<br>Notícias relevantes: ${e.newsRelevant} de ${e.news}</div>
     </div>`;
   }
 
-  const checks = (result.factChecks||[]).slice(0,3).map(fc=>{
+  // Fundamentos, cada um com as fontes que cita
+  const srcChip = (id) => {
+    const ref = byId.get(id);
+    if (!ref) return "";
+    const it = ref.item;
+    if (ref.kind === "fc") {
+      const r0 = (it.reviews || [])[0] || {};
+      return `<a class="src-chip" href="${escapeHtml(r0.url || "#")}" target="_blank" rel="noopener noreferrer">${escapeHtml(id)} · ${escapeHtml(r0.publisher || "checagem")}${r0.reviewDate ? ", " + fmtDateBr(r0.reviewDate) : ""}</a>`;
+    }
+    return `<a class="src-chip" href="${escapeHtml(it.link || "#")}" target="_blank" rel="noopener noreferrer">${escapeHtml(id)} · ${escapeHtml(it.source || it.sourceDomain || "notícia")}${it.pubDate ? ", " + fmtDateBr(it.pubDate) : ""}</a>`;
+  };
+  const reasonsArr = (result.reasons || []).map(x => typeof x === "string" ? { text: x, sources: [] } : x);
+  const reasons = reasonsArr.map((r, i) =>
+    `<div class="reason-row"><span class="reason-i">${String(i + 1).padStart(2, "0")}</span><span class="reason-t">${escapeHtml(r.text || "")}${(r.sources || []).length ? `<span class="src-chips">${r.sources.map(srcChip).join("")}</span>` : ""}</span></div>`
+  ).join("") || `<div class="reason-row"><span class="reason-i">—</span><span class="reason-t">Sem detalhes adicionais.</span></div>`;
+
+  // Checagens: só as relevantes (as demais ficam ocultas, com aviso)
+  const fcVisible = isNew ? fcAll.filter(fc => fc.id && isRelevant(fc.relevance)) : fcAll.slice(0, 3);
+  const fcHidden = isNew ? fcAll.filter(fc => fc.id && !isRelevant(fc.relevance)).length : 0;
+  const checks = fcVisible.map(fc => {
     const r = fc.reviews?.[0];
-    if (!r) return `<div class="src-item"><span class="src-pub">FONTE</span><span class="src-text">${escapeHtml(fc.text||"")}</span></div>`;
+    if (!r) return `<div class="src-item"><span class="src-pub">FONTE</span><span class="src-text">${escapeHtml(fc.text || "")}</span></div>`;
     return `<div class="src-item">
-      <div class="src-row"><span class="src-pub">${escapeHtml(r.publisher||"FONTE")}</span><span class="src-rating">${escapeHtml(r.textualRating||"—")}</span></div>
-      <span class="src-text">${escapeHtml(r.title||"")}</span>
+      <div class="src-row"><span class="src-pub">${fc.id ? escapeHtml(fc.id) + " · " : ""}${escapeHtml(r.publisher || "FONTE")}</span><span class="src-rating">${escapeHtml(r.textualRating || "—")}</span></div>
+      ${relTag(fc.relevance)}
+      <span class="src-text">${escapeHtml(r.title || fc.text || "")}</span>
+      ${r.reviewDate ? `<span class="src-date">Publicada em ${fmtDateBr(r.reviewDate)}</span>` : ""}
       <a class="src-link" href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.url)}</a>
     </div>`;
-  }).join("") || `<div class="empty-msg">Nenhuma checagem encontrada.</div>`;
+  }).join("") || `<div class="empty-msg">Nenhuma checagem relevante encontrada.</div>`;
+  const hiddenFcNote = fcHidden ? `<div class="hidden-note">${fcHidden === 1 ? "1 checagem sem relação com esta alegação foi ocultada." : `${fcHidden} checagens sem relação com esta alegação foram ocultadas.`}</div>` : "";
 
-  const newsItems = result.recentNews||[];
+  // Notícias: só as relevantes
+  const newsItems = isNew ? newsAll.filter(n => n.id && isRelevant(n.relevance)) : newsAll;
+  const newsHidden = isNew ? newsAll.filter(n => n.id && !isRelevant(n.relevance)).length : 0;
   const totalNews = newsItems.length;
-  const newsCards = newsItems.map((item, idx)=>{
+  const newsCards = newsItems.map((item) => {
     const domain = item.sourceDomain || "";
     const faviconUrl = domain ? `https://icons.duckduckgo.com/ip3/${domain}.ico` : "";
-    const pubFormatted = item.pubDate ? new Date(item.pubDate).toLocaleDateString("pt-BR") : "";
-    const initials = (item.source||domain||"?").slice(0,2).toUpperCase();
+    const pubFormatted = fmtDateBr(item.pubDate);
+    const initials = (item.source || domain || "?").slice(0, 2).toUpperCase();
     return `<div class="news-slide">
       <div class="news-header">
         <div class="news-favicon-wrap">
-          ${faviconUrl
-            ? `<img class="news-favicon" src="${faviconUrl}" alt="" loading="lazy"
-                onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
-            : ""}
-          <div class="news-favicon-fallback" style="display:${faviconUrl?"none":"flex"}">${initials}</div>
+          ${faviconUrl ? `<img class="news-favicon" src="${faviconUrl}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">` : ""}
+          <div class="news-favicon-fallback" style="display:${faviconUrl ? "none" : "flex"}">${initials}</div>
         </div>
-        <span class="src-pub">${escapeHtml(item.source||domain||"FONTE")}</span>
+        <span class="src-pub">${item.id ? escapeHtml(item.id) + " · " : ""}${escapeHtml(item.source || domain || "FONTE")}</span>
         <span class="src-rating">${pubFormatted}</span>
       </div>
+      ${relTag(item.relevance)}
       <span class="news-title">${escapeHtml(item.title)}</span>
       <a class="news-readlink" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">Ler notícia <span style="font-size:13px;">→</span></a>
     </div>`;
   }).join("");
-
   const showArrows = totalNews > 3;
   const news = totalNews ? `
     <div class="carousel-outer">
@@ -1632,60 +1280,66 @@ function formatResultHtml(result) {
       </div>
       <div class="carousel-nav">
         <div class="carousel-dots" id="news-dots">
-          ${newsItems.map((_,i)=>`<button class="c-dot${i===0?" active":""}" onclick="newsGoTo(${i})" aria-label="Notícia ${i+1}"></button>`).join("")}
+          ${newsItems.map((_, i) => `<button class="c-dot${i === 0 ? " active" : ""}" onclick="newsGoTo(${i})" aria-label="Notícia ${i + 1}"></button>`).join("")}
         </div>
         ${showArrows ? `<div class="carousel-arrows">
           <button class="carousel-btn" id="carousel-prev" onclick="newsCarousel(-1)" aria-label="Anterior">&#8592;</button>
           <button class="carousel-btn" id="carousel-next" onclick="newsCarousel(1)" aria-label="Próximo">&#8594;</button>
         </div>` : ""}
       </div>
-    </div>
-  ` : `<div class="empty-msg">Nenhuma notícia recente encontrada.</div>`;
+    </div>` : `<div class="empty-msg">Nenhuma notícia relevante encontrada.</div>`;
+  const hiddenNewsNote = newsHidden ? `<div class="hidden-note">${newsHidden === 1 ? "1 notícia sem relação com esta alegação foi ocultada." : `${newsHidden} notícias sem relação com esta alegação foram ocultadas.`}</div>` : "";
 
-  const reasons = (result.reasons||[]).map((r,i)=>
-    `<div class="reason-row"><span class="reason-i">${String(i+1).padStart(2,"0")}</span><span class="reason-t">${escapeHtml(r)}</span></div>`
-  ).join("") || `<div class="reason-row"><span class="reason-i">—</span><span class="reason-t">Sem detalhes adicionais.</span></div>`;
-
-  // Para imagem/vídeo: apenas resultado da IA
-  if (result.inputType === 'imagem' || result.inputType === 'video') {
-    return `<div class="result-wrap">
-  <div class="r-meta">
-    <span class="r-tag">${typeLabel}</span>
-    <span class="r-ts">${ts}</span>
-  </div>
-
-  ${aiSection}
-  ${videoFramesSection}
-</div>`;
+  // Imagem ou vídeo: sem rótulo nem escore de "IA"
+  let mediaBlock = "";
+  if (result.inputType === "imagem") {
+    mediaBlock = `<div class="media-block">
+      <div class="block-label">IMAGEM ENVIADA</div>
+      ${result.heatmapBase64 ? `<img class="texture-map" src="data:image/png;base64,${result.heatmapBase64}" alt="Mapa de textura local da imagem enviada">
+      <div class="media-cap">Mapa de textura local: mostra onde a imagem tem mais ou menos variação (azul, regiões lisas; vermelho, regiões com muita textura). Ele não indica como a imagem foi criada.</div>` : ""}
+      <div class="media-note">${escapeHtml(MEDIA_NOTE)}</div>
+    </div>`;
+  } else if (result.inputType === "video") {
+    const nFrames = result.framesAnalyzed || (result.frameBase64s || []).length || 0;
+    mediaBlock = `<div class="media-block">
+      <div class="block-label">VÍDEO ENVIADO</div>
+      <div class="media-cap">${result.ffmpegAvailable === false ? "Os quadros do vídeo não puderam ser extraídos; a verificação usou só a legenda." : `${plural(nFrames, "quadro analisado", "quadros analisados")}${result.transcript ? ", com transcrição do áudio" : ""}.`}</div>
+      <div class="media-note">${escapeHtml(MEDIA_NOTE_VIDEO)}</div>
+    </div>`;
   }
 
-  // Para texto/link: resultado completo
+  const claimBlock = result.claimText ? `<div class="claim-block">
+    <div class="block-label">ALEGAÇÃO VERIFICADA</div>
+    <p class="claim-text">${escapeHtml(result.claimText)}</p>
+    <div class="claim-hint">Se não era isso que você queria saber, escreva a pergunta de novo, com mais detalhes.</div>
+  </div>` : "";
+  const downNote = result.downgraded ? `<div class="down-note">O modelo chegou a propor outro veredito, mas nenhuma das fontes citadas tratava desta alegação. Por isso, o resultado é "não verificado".</div>` : "";
+  const errs = result.meta?.sourceErrors || [];
+  const errNote = errs.length ? `<div class="down-note">Não foi possível consultar ${errs.map(e => e === "factcheck" ? "as checagens de fatos" : "as notícias").join(" nem ")} agora; o resultado pode estar incompleto.</div>` : "";
+
   return `<div class="result-wrap">
 
   <div class="r-meta">
     <span class="r-tag">${typeLabel}</span>
     <span class="r-ts">${ts}</span>
-    <span class="r-query">${escapeHtml(result.claimQuery||"—")}</span>
+    <span class="r-query">${escapeHtml(result.claimQuery || "—")}</span>
   </div>
 
-  ${aiSection}
-  ${videoFramesSection}
+  ${mediaBlock}
+  ${claimBlock}
 
   <div class="verdict-block ${v.cls}">
     <div class="verdict-left">
       <div class="verdict-label">${v.label}</div>
-      <div class="verdict-summary">${escapeHtml(result.summary||"")}</div>
+      <div class="verdict-summary">${escapeHtml(result.summary || "")}</div>
     </div>
-    <div class="verdict-right">
-      <div class="conf-num">${pct}<span class="conf-unit">%</span></div>
-      <div class="conf-desc">confiança</div>
-      <div class="conf-bar"><div class="conf-fill" style="width:${pct}%"></div></div>
-    </div>
+    ${evidenceRight}
   </div>
+  ${downNote}${errNote}
 
   <div class="reply-block">
     <div class="block-label">CONCLUSÃO</div>
-    <p class="reply-text">${escapeHtml(result.reply||"")}</p>
+    <p class="reply-text">${escapeHtml(result.reply || "")}</p>
   </div>
 
   <div class="two-col">
@@ -1696,28 +1350,90 @@ function formatResultHtml(result) {
     <div>
       <div class="block-label">CHECAGENS</div>
       <div class="src-list">${checks}</div>
+      ${hiddenFcNote}
     </div>
   </div>
 
   <div>
-    <div class="block-label">NOTÍCIAS RECENTES</div>
+    <div class="block-label">NOTÍCIAS</div>
     ${news}
+    ${hiddenNewsNote}
   </div>
 
   ${result.page ? `<div><div class="block-label">PÁGINA ANALISADA</div>
-    <div class="src-item"><div class="src-row"><span class="src-pub">${escapeHtml(result.page.title||"")}</span></div>
-    <span class="src-text">${escapeHtml(result.page.description||"")}</span>
+    <div class="src-item"><div class="src-row"><span class="src-pub">${escapeHtml(result.page.title || "")}</span></div>
+    <span class="src-text">${escapeHtml(result.page.description || "")}</span>
     <a class="src-link" href="${escapeHtml(result.page.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(result.page.url)}</a></div></div>` : ""}
 
   ${result.transcript ? `<div><div class="block-label">TRANSCRIÇÃO</div><div class="transcript">${escapeHtml(result.transcript)}</div></div>` : ""}
 
-  <div class="disclaimer">Análise automatizada por IA. Confirme sempre com fontes primárias antes de publicar.</div>
+  <div class="disclaimer">Verificação automática, feita por um modelo de linguagem a partir das fontes listadas, e que pode errar. Confira as fontes antes de compartilhar.</div>
 </div>`;
 }
 
-// ══════════════════════════════════════════════════════════
-// 🔐 PÁGINAS DE LOGIN / REGISTRO
-// ══════════════════════════════════════════════════════════
+// v1.1.0: mensagem ambígua — a pessoa confirma a alegação ou reescreve
+function formatClarificationHtml(result) {
+  return `<div class="result-wrap"><div class="clarify-block">
+    <div class="block-label">ANTES DE VERIFICAR</div>
+    ${result.originalText ? `<p class="clarify-orig">Você escreveu: “${escapeHtml(truncate(result.originalText, 200))}”</p>` : ""}
+    <p class="clarify-q">${escapeHtml(result.clarification || "Sua mensagem pode ter mais de um sentido. É isto que você quer verificar?")}</p>
+    ${result.claimText ? `<p class="clarify-claim">Entendi assim: <strong>${escapeHtml(result.claimText)}</strong></p>
+    <form method="post" action="/analyze-text" class="clarify-form" onsubmit="if (window.ecoaShowPending) window.ecoaShowPending(this.content.value, '');">
+      <input type="hidden" name="content" value="${escapeHtml(result.claimText)}">
+      <input type="hidden" name="confirmed" value="1">
+      <button type="submit" class="clarify-btn">Sim, verificar isso</button>
+    </form>` : ""}
+    <p class="clarify-hint">Se não for isso, escreva de novo, com mais detalhes, no campo abaixo.</p>
+  </div></div>`;
+}
+
+// v1.1.0: aviso de privacidade e consentimento
+const PRIVACY_SECTIONS = [
+  ["Quem somos", `A Ecoa Saúde é uma ferramenta gratuita e de código aberto para verificar alegações sobre saúde, desenvolvida em um projeto de pesquisa do Programa de Pós-Graduação em Engenharia Elétrica da Universidade Federal do Pará (UFPA) com parceiros. Contato: ${CONFIG.CONTACT_EMAIL || "o e-mail de suporte indicado no repositório do projeto"}.`],
+  ["O que guardamos", "Nome, e-mail e data de cadastro; a senha, só em forma de hash (bcrypt); as mensagens, links e arquivos que você envia para verificação e os relatórios gerados (as 20 verificações mais recentes ficam no seu histórico; imagens e vídeos são apagados logo após a análise); um registro de acessos e ações, sem o conteúdo das mensagens e com o endereço IP reduzido, mantido por até 180 dias; e um registro de cada verificação só com metadados (data, tipo, veredito, número de fontes, tempo e custo), ligado a um identificador aleatório."],
+  ["Para que usamos", "Para prestar o serviço (verificar e guardar o seu histórico), proteger a ferramenta contra abuso e melhorá-la. Se você autorizar, as suas perguntas também podem ser usadas em pesquisas sobre desinformação em saúde, sempre divulgadas de forma agregada, sem identificar ninguém."],
+  ["Com quem compartilhamos", "Para gerar o relatório, enviamos ao provedor do modelo de linguagem (a OpenAI, quando configurada, ou um modelo executado no próprio servidor) o texto da mensagem, o conteúdo da página do link, a imagem ou os quadros do vídeo e a transcrição do áudio, junto com as fontes encontradas. Não enviamos o seu nome, o seu e-mail nem o seu IP. Ao Google enviamos apenas uma consulta de busca curta (em geral de 2 a 6 palavras, no máximo 8) gerada a partir da mensagem (Fact Check Tools e Google Notícias). Cada provedor trata esses dados segundo a sua própria política. Não vendemos dados."],
+  ["Seus direitos", "Você pode apagar itens do histórico ou o histórico inteiro, mudar a autorização de uso em pesquisa a qualquer momento (em Minha conta) e excluir a conta. A exclusão apaga os dados da conta, o histórico e os tokens de acesso; o registro de acessos e os eventos de verificação deixam de ter qualquer vínculo com você. Para outros pedidos previstos na Lei Geral de Proteção de Dados (LGPD), escreva para o contato acima."],
+  ["Limites da ferramenta", "Os vereditos são automáticos, gerados por um modelo de linguagem a partir das fontes encontradas, e podem errar. A Ecoa Saúde não determina se uma imagem foi gerada por inteligência artificial e não substitui a orientação de profissionais de saúde."]
+];
+function renderPrivacyPage() {
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aviso de Privacidade · Ecoa Saúde</title><link rel="icon" href="${ECOA_FAVICON}">${ECOA_FONTS}
+<style>
+  body { font-family:'Figtree',system-ui,sans-serif; color:#1F242C; background:#fff; margin:0; line-height:1.6; -webkit-font-smoothing:antialiased; }
+  main { max-width:720px; margin:0 auto; padding:40px 22px 60px; }
+  h1 { font-size:28px; margin:0 0 6px; } .ver { color:#6B7280; font-size:14px; margin-bottom:28px; }
+  h2 { font-size:18px; margin:26px 0 6px; color:#2560CC; } p { font-size:16px; margin:0; }
+  a { color:#2560CC; }
+</style></head><body><main>
+  <h1>Aviso de Privacidade</h1>
+  <div class="ver">Ecoa Saúde · versão ${CONFIG.PRIVACY_VERSION}</div>
+  ${PRIVACY_SECTIONS.map(([t, p]) => `<h2>${escapeHtml(t)}</h2><p>${escapeHtml(p)}</p>`).join("\n  ")}
+  <p style="margin-top:32px;"><a href="/">Voltar</a></p>
+</main></body></html>`;
+}
+function consentBoxes(researchChecked = false) {
+  return `<label class="consent-row"><input type="checkbox" name="consent" value="1" required>
+      <span>Li e aceito o <a href="/privacidade" target="_blank" rel="noopener">Aviso de Privacidade</a>.</span></label>
+    <label class="consent-row"><input type="checkbox" name="research" value="1"${researchChecked ? " checked" : ""}>
+      <span>Autorizo o uso das minhas perguntas, sem identificação, em pesquisas sobre desinformação em saúde (opcional).</span></label>`;
+}
+function renderConsentPage(user, error = "") {
+  const already = !!user.consent_at;
+  const content = `
+  <div class="card">
+    <div class="card-title">Privacidade e consentimento</div>
+    ${error ? `<div style="background:rgba(239,83,87,.1); border:1px solid rgba(239,83,87,.35); color:#B71C1C; padding:10px 14px; border-radius:12px; margin-bottom:14px;">${escapeHtml(error)}</div>` : ""}
+    <p style="margin-bottom:14px;">${already ? `Você aceitou o Aviso de Privacidade (versão ${escapeHtml(user.consent_version || "")}). Aqui você pode mudar a autorização de uso em pesquisa.` : "Antes de continuar, leia o Aviso de Privacidade. Ele explica o que a Ecoa Saúde guarda, o que é enviado aos provedores de modelo de linguagem e de busca, e os seus direitos."}</p>
+    <form method="post" action="/consentimento">
+      ${consentBoxes(!!user.research_consent)}
+      <button class="btn" type="submit" style="margin-top:14px;">${already ? "Salvar" : "Continuar"}</button>
+    </form>
+  </div>
+  <style>.consent-row { display:flex; gap:10px; align-items:flex-start; font-size:15px; margin:10px 0; line-height:1.45; } .consent-row input { margin-top:4px; width:18px; height:18px; flex-shrink:0; }</style>`;
+  return renderSubPage("Privacidade", content, user);
+}
+
 function renderAuthPage({ mode = "login", error = "", email = "", name = "", notice = "", token = "" }) {
   const isLogin = mode === "login";
   const isEsqueci = mode === "esqueci";
@@ -1774,6 +1490,10 @@ function renderAuthPage({ mode = "login", error = "", email = "", name = "", not
     .auth-plans { margin-top: 20px; font-size: 13px; color: #6B7280; line-height: 1.7; text-align: center; }
     .auth-plans b { color: #4A5260; }
     .auth-tag { text-align: center; font-size: 13px; color: #6B7280; margin-top: 26px; }
+    .consent-box { margin: 4px 0 8px; }
+    .consent-row { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: #4A5260; margin: 8px 0; line-height: 1.45; }
+    .consent-row input { margin-top: 3px; width: 17px; height: 17px; flex-shrink: 0; }
+    .consent-row a { color: #2560CC; }
   </style>
 </head>
 <body>
@@ -1809,6 +1529,7 @@ function renderAuthPage({ mode = "login", error = "", email = "", name = "", not
         <input type="password" name="password" required minlength="6" maxlength="72" placeholder="${isLogin ? "Sua senha" : "Mínimo 6 caracteres"}">
       </div>`}
       ${isLogin ? `<div style="text-align:right; margin:-6px 0 14px;"><a href="/esqueci" style="font-size:13.5px; color:#2560CC;">Esqueceu a senha?</a></div>` : ""}
+      ${mode === "register" ? `<div class="consent-box">${consentBoxes(false)}</div>` : ""}
       <button class="auth-btn" type="submit">${isRedefinir ? "Salvar nova senha" : isEsqueci ? "Enviar link de recuperação" : isLogin ? "Entrar" : "Criar conta grátis"}</button>
     </form>
     <div class="auth-switch">
@@ -1968,10 +1689,17 @@ function renderContaPage(user, q = {}) {
     </form>
   </div>
 
+  <div class="card">
+    <div class="card-title">Privacidade</div>
+    <p style="font-size:14px; color:#4A5260; margin-bottom:12px; line-height:1.5;">Uso das suas perguntas em pesquisa: <strong>${user.research_consent ? "autorizado" : "não autorizado"}</strong>.</p>
+    <a class="btn" href="/consentimento" style="display:inline-block; text-decoration:none;">Mudar autorização</a>
+    <a href="/privacidade" target="_blank" rel="noopener" style="margin-left:14px; font-size:14px; color:#2560CC;">Ler o Aviso de Privacidade</a>
+  </div>
+
   <div class="card" style="border-color:rgba(229,57,53,0.35);">
     <div class="card-title" style="color:#C62828;">Zona de Perigo</div>
     <div style="font-size:13px; color:#6B7280; margin-bottom:6px;">Conta criada em ${new Date(user.created_at).toLocaleDateString("pt-BR", { day:"2-digit", month:"long", year:"numeric" })}</div>
-    <p style="font-size:14px; color:#4A5260; margin-bottom:18px; line-height:1.5;">Excluir sua conta remove permanentemente seus dados de acesso e histórico de uso. <strong style="color:#C62828;">Esta ação não pode ser desfeita.</strong><br><span style="font-size:12px; color:#6B7280;">Mantemos apenas um registro anônimo (hash) para prevenir abuso do período de teste gratuito.</span></p>
+    <p style="font-size:14px; color:#4A5260; margin-bottom:18px; line-height:1.5;">Excluir sua conta remove permanentemente seus dados de acesso e histórico de uso. <strong style="color:#C62828;">Esta ação não pode ser desfeita.</strong><br><span style="font-size:12px; color:#6B7280;">O registro de acessos e os eventos de verificação, que não guardam o texto das mensagens, deixam de ter vínculo com você.</span></p>
     <form method="post" action="/conta/excluir" onsubmit="return confirm('Tem certeza ABSOLUTA? Sua conta e todos os dados serão apagados permanentemente. Esta ação NÃO pode ser desfeita.');">
       <div class="f">
         <label>Digite sua senha para confirmar</label>
@@ -2403,6 +2131,31 @@ function renderPage(content = "", user = null) {
     .verdict-summary { font-size: 15.5px; color: var(--text); line-height: 1.55; max-width: 560px; }
     .verdict-right { text-align: right; flex-shrink: 0; min-width: 92px; }
     .conf-num { font-size: 38px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .ev-level { font-size: 15px; font-weight: 800; line-height: 1.25; margin-bottom: 6px; max-width: 230px; margin-left: auto; }
+    .vf .ev-level { color: var(--c-red); } .vs .ev-level { color: var(--c-amber); } .vn .ev-level { color: var(--c-blue); } .vt .ev-level { color: var(--c-green); }
+    .ev-counts { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .claim-block { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg2); }
+    .claim-text { font-size: 16.5px; font-weight: 600; color: var(--text); line-height: 1.45; }
+    .claim-hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+    .rel-tag { display: inline-block; align-self: flex-start; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+    .rel-same { background: #EDF7F1; color: #1E7A4C; border: 1px solid #C8E6D4; }
+    .rel-rel { background: #EEF3FC; color: #2560CC; border: 1px solid #CCDAF3; }
+    .src-date { font-size: 12.5px; color: var(--muted); }
+    .src-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .src-chip { font-size: 12.5px; text-decoration: none; color: #2560CC; background: #EEF3FC; border: 1px solid #CCDAF3; border-radius: 999px; padding: 2px 10px; }
+    .src-chip:hover { background: #E0EAFB; }
+    .hidden-note { font-size: 13px; color: var(--muted); margin-top: 8px; font-style: italic; }
+    .down-note { font-size: 14px; color: #8A5A00; background: #FDF5EA; border: 1px solid #F1DDBE; border-radius: 12px; padding: 10px 14px; line-height: 1.5; }
+    .media-block { padding: 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--bg2); display: flex; flex-direction: column; gap: 10px; }
+    .texture-map { width: 100%; max-width: 480px; border-radius: 8px; border: 1px solid var(--line); }
+    .media-cap { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+    .media-note { font-size: 14.5px; color: var(--text); line-height: 1.55; }
+    .clarify-block { padding: 18px; border: 1px solid #CCDAF3; border-radius: 18px; background: #EEF3FC; display: flex; flex-direction: column; gap: 10px; }
+    .clarify-q { font-size: 17px; font-weight: 600; color: var(--text); }
+    .clarify-orig { font-size: 13px; color: var(--muted, #64748b); margin: 0 0 6px; }
+    .clarify-claim { font-size: 15.5px; color: var(--text); }
+    .clarify-btn { padding: 11px 22px; background: #2560CC; color: #fff; border: none; border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .clarify-hint { font-size: 13.5px; color: var(--muted); }
     .conf-unit { font-size: 19px; }
     .conf-desc { font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
     .conf-bar { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; }
@@ -2645,9 +2398,9 @@ function renderPage(content = "", user = null) {
               <div class="think-title">Checando isso para você…</div>
               <div class="l-steps">
                 <div class="l-step" id="ls1"><span class="l-dot"></span>Entendendo a afirmação</div>
-                <div class="l-step" id="ls2"><span class="l-dot"></span>Procurando sinais de IA</div>
-                <div class="l-step" id="ls3"><span class="l-dot"></span>Consultando checagens de fatos</div>
-                <div class="l-step" id="ls4"><span class="l-dot"></span>Buscando notícias recentes</div>
+                <div class="l-step" id="ls2"><span class="l-dot"></span>Consultando checagens de fatos</div>
+                <div class="l-step" id="ls3"><span class="l-dot"></span>Buscando notícias recentes</div>
+                <div class="l-step" id="ls4"><span class="l-dot"></span>Avaliando a relevância das fontes</div>
                 <div class="l-step" id="ls5"><span class="l-dot"></span>Escrevendo a resposta</div>
               </div>
             </div>
@@ -2819,6 +2572,7 @@ function renderPage(content = "", user = null) {
     var thread = document.getElementById('thread');
     thread.scrollTop = 0;
   }
+  window.ecoaShowPending = showPending;
   function resetComposer(){
     timers.forEach(clearTimeout);
     form.classList.remove('is-busy');
@@ -3000,6 +2754,9 @@ app.post("/register", rateLimit(5, 30*60000), (req, res) => {
   if (!name.trim() || !email.trim() || password.length < 6) {
     return res.send(renderAuthPage({ mode: "register", error: "Preencha todos os campos. Senha mínima de 6 caracteres.", email, name }));
   }
+  if (req.body.consent !== "1") {
+    return res.send(renderAuthPage({ mode: "register", error: "Para criar a conta, leia e aceite o Aviso de Privacidade.", email, name }));
+  }
   // 🔒 [FIX] Validação de e-mail no servidor (o maxlength/type=email do HTML é contornável)
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) || email.length > 120) {
     return res.send(renderAuthPage({ mode: "register", error: "E-mail inválido.", email, name }));
@@ -3008,7 +2765,7 @@ app.post("/register", rateLimit(5, 30*60000), (req, res) => {
     return res.send(renderAuthPage({ mode: "register", error: "Este e-mail já está cadastrado. Faça login.", email, name }));
   }
   try {
-    const id = createUser({ name, email, password });
+    const id = createUser({ name, email, password, consent: true, researchConsent: req.body.research === "1" });
     req.session.userId = id;
     logActivity(id, email, "registro", "conta nova", req); // 📋
     res.redirect("/");
@@ -3149,19 +2906,27 @@ app.post("/conta/excluir", requireAuth, async (req, res) => {
 app.get("/", requireAuth, async (req, res) => res.send(renderPage("", req.user)));
 
 app.post("/analyze-text", requireAuth, async (req, res) => {
+  const t0 = Date.now();
+  const content = (req.body.content||"").trim().slice(0, 2000);
+  const urls = extractUrls(content);
+  const kind = urls.length > 0 ? "LINK" : "TEXTO";
   try {
-    const content = (req.body.content||"").trim();
     if (!content) return res.send(renderPage(`<div class="no-result">Envie algum texto ou link.</div>`, req.user));
-    const urls = extractUrls(content);
-    const result = urls.length > 0 ? await analyzeLink(urls[0]) : await analyzeText(content);
-    incrementUsage(req.user.id); // 🔐 conta a verificação
-    addHistory(req.user.id, content, urls.length > 0 ? "LINK" : "TEXTO",
-      { verdict: result.verdict, summary: result.summary, resultJson: serializeResultForHistory(result) }); // 📜
-    logActivity(req.user.id, req.user.email, "verificacao", `${urls.length > 0 ? "LINK" : "TEXTO"}: ${content.slice(0, 90)}`, req); // 📋
+    const result = urls.length > 0 ? await analyzeLink(urls[0]) : await analyzeText(content, { confirmed: req.body.confirmed === "1" });
+    if (result.status === "needs_clarification") {
+      logCheckEvent({ userId: req.user.id, channel: "web", inputType: "texto", status: "needs_clarification", result, durationMs: Date.now() - t0 });
+      return res.send(renderPage(formatClarificationHtml(result), req.user));
+    }
+    incrementUsage(req.user.id); // conta a verificação
+    const h = addHistory(req.user.id, content, kind,
+      { verdict: result.verdict, summary: result.summary, resultJson: serializeResultForHistory(result) });
+    logActivity(req.user.id, req.user.email, "verificacao", kind, req); // v1.1.0: sem o texto da mensagem
+    logCheckEvent({ userId: req.user.id, channel: "web", status: "ok", result, repeated: h.repeated });
     res.send(renderPage(formatResultHtml(result), req.user));
   } catch(e) {
     console.error(e);
-    res.send(renderPage(`<div class="no-result">Erro: ${escapeHtml(e.message||"erro desconhecido")}</div>`, req.user));
+    logCheckEvent({ userId: req.user.id, channel: "web", inputType: kind.toLowerCase(), status: "error", durationMs: Date.now() - t0, errorStage: e.stage || "server" });
+    res.send(renderPage(`<div class="no-result">${escapeHtml(e instanceof LlmError ? e.message : "Erro: " + (e.message||"erro desconhecido"))}</div>`, req.user));
   }
 });
 
@@ -3186,21 +2951,33 @@ app.post("/analyze-file", requireAuth, uploadSafe, async (req, res) => {
     if (mime.startsWith("image/")) result = await analyzeImage(filePath, caption);
     else if (mime.startsWith("video/")) result = await analyzeVideo(filePath, caption);
     else return res.send(renderPage(`<div class="no-result">Tipo não suportado. Envie imagem ou vídeo.</div>`, req.user));
-    incrementUsage(req.user.id); // 🔐 conta a verificação
-    addHistory(req.user.id, caption || req.file.originalname || "mídia", "MÍDIA",
-      { verdict: result.verdict, summary: result.summary, resultJson: serializeResultForHistory(result) }); // 📜
-    logActivity(req.user.id, req.user.email, "verificacao", `MÍDIA (${mime}): ${req.file.originalname || ""} ${caption ? "| " + caption.slice(0, 60) : ""}`, req); // 📋
+    incrementUsage(req.user.id); // conta a verificação
+    const h = addHistory(req.user.id, caption || req.file.originalname || "mídia", "MÍDIA",
+      { verdict: result.verdict, summary: result.summary, resultJson: serializeResultForHistory(result) });
+    logActivity(req.user.id, req.user.email, "verificacao", `MÍDIA (${mime})`, req); // v1.1.0: sem nome do arquivo nem legenda
+    logCheckEvent({ userId: req.user.id, channel: "web", status: "ok", result, repeated: h.repeated });
     res.send(renderPage(formatResultHtml(result), req.user));
   } catch(e) {
     console.error(e);
-    res.send(renderPage(`<div class="no-result">Erro: ${escapeHtml(e.message||"erro desconhecido")}</div>`, req.user));
+    logCheckEvent({ userId: req.user.id, channel: "web", inputType: "midia", status: "error", errorStage: e.stage || "server" });
+    res.send(renderPage(`<div class="no-result">${escapeHtml(e instanceof LlmError ? e.message : "Erro: " + (e.message||"erro desconhecido"))}</div>`, req.user));
   } finally {
     if (filePath) await cleanup(filePath);
   }
 });
 
 // Healthcheck para o Railway
-app.get("/health", (_req, res) => res.json({ status: "ok" }));
+app.get("/health", (_req, res) => res.json({ status: "ok", version: CONFIG.APP_VERSION }));
+
+// v1.1.0: aviso de privacidade (público) e aceite para contas antigas
+app.get("/privacidade", (req, res) => res.send(renderPrivacyPage()));
+app.get("/consentimento", requireAuth, (req, res) => res.send(renderConsentPage(req.user, req.query.erro || "")));
+app.post("/consentimento", requireAuth, (req, res) => {
+  if (req.body.consent !== "1") return res.redirect("/consentimento?erro=" + encodeURIComponent("Para continuar, aceite o Aviso de Privacidade."));
+  recordConsent(req.user.id, req.body.research === "1");
+  logActivity(req.user.id, req.user.email, "consentimento", `versão ${CONFIG.PRIVACY_VERSION}`, req);
+  res.redirect("/");
+});
 
 // 📜 [NOVO] Gerenciar histórico (sempre restrito ao próprio usuário)
 // 📜 [NOVO] Reabrir uma verificação salva (sem gastar crédito)
@@ -3585,6 +3362,31 @@ app.get("/admin/exportar/pesquisas", requireAuth, requireAdmin, (req, res) => {
   sendDownload(res, `ecoa-saude-pesquisas-${fileStamp()}.csv`, "text/csv", csv);
 });
 
+// v1.1.0: eventos de verificação (sem texto das mensagens), para pesquisa e para medir tempos, custos e falhas
+app.get("/admin/exportar/eventos", requireAuth, requireAdmin, (req, res) => {
+  const rows = db.prepare("SELECT * FROM check_events ORDER BY id ASC").all();
+  const cols = Object.keys(rows[0] || { id: 0 }).map(k => ({ label: k, key: k }));
+  logActivity(req.user.id, req.user.email, "admin_exportou", `eventos (${rows.length} linhas)`, req);
+  sendDownload(res, `ecoa-saude-eventos-${fileStamp()}.csv`, "text/csv", toCsv(cols, rows));
+});
+
+// v1.1.0: perguntas sem nome nem e-mail, só de quem aceitou o uso em pesquisa (identificador aleatório por pessoa)
+app.get("/admin/exportar/pesquisa-anonima", requireAuth, requireAdmin, (req, res) => {
+  const rows = db.prepare(`SELECT u.research_id, h.created_at, h.last_checked_at, h.repeat_count, h.type, h.verdict, h.text
+    FROM history h JOIN users u ON u.id = h.user_id WHERE u.research_consent = 1 ORDER BY h.id ASC`).all();
+  const csv = toCsv([
+    { label: "Pessoa (id aleatório)", key: "research_id" },
+    { label: "Primeira consulta", key: "created_at" },
+    { label: "Última consulta", key: "last_checked_at" },
+    { label: "Repetições", key: "repeat_count" },
+    { label: "Tipo", key: "type" },
+    { label: "Veredito", get: r => VERDICT_LABELS[r.verdict] || r.verdict || "" },
+    { label: "Pergunta", key: "text" }
+  ], rows);
+  logActivity(req.user.id, req.user.email, "admin_exportou", `pesquisa anônima (${rows.length} linhas)`, req);
+  sendDownload(res, `ecoa-saude-pesquisa-anonima-${fileStamp()}.csv`, "text/csv", csv);
+});
+
 // 📥 Logs de atividade (CSV)
 app.get("/admin/exportar/logs", requireAuth, requireAdmin, (req, res) => {
   const rows = exportLogs(req.query.user_id ? Number(req.query.user_id) : null);
@@ -3771,52 +3573,53 @@ function apiAuth(req, res, next) {
   next();
 }
 
-// Converte o resultado das funções analyze* pro formato que o app renderiza
+// Converte o resultado das funções analyze* pro formato do app.
+// v1.1.0: sem confiança numérica (não calibrada) e sem rótulo de "IA" nas imagens;
+// cada fonte traz o id usado nas citações e a relevância atribuída pelo modelo.
 function apiMapResult(r) {
-  // achata as reviews das checagens em itens individuais
   const factChecks = [];
   for (const c of (r.factChecks || [])) {
+    if (!c.id) continue; // só os itens que o modelo avaliou
     for (const rev of (c.reviews || [])) {
       factChecks.push({
+        id: c.id, relevance: c.relevance || null,
+        claimReviewed: c.text || "",
         publisher: rev.publisher || "",
         rating: rev.textualRating || "",
         title: rev.title || c.text || "",
         url: rev.url || "",
+        reviewDate: rev.reviewDate || "",
       });
     }
   }
-  const news = (r.recentNews || []).map((n) => ({
+  const news = (r.recentNews || []).filter((n) => n.id).map((n) => ({
+    id: n.id, relevance: n.relevance || null,
     title: n.title,
     source: n.source || n.sourceDomain || "",
     url: n.link,
     publishedAt: n.pubDate || "",
   }));
-  let aiDetection;
-  if (r.aiDetection) {
-    const a = r.aiDetection;
-    const indicators = [];
-    if (a.techniques) {
-      for (const [k, t] of Object.entries(a.techniques)) {
-        if (t && t.score > 0) indicators.push(k.replace(/^\d+_/, "").replace(/_/g, " "));
-      }
-    }
-    aiDetection = {
-      isAiGenerated: typeof a.isAI === "boolean" ? a.isAI : (a.aiProbability ?? 0) >= 0.68,
-      score: typeof a.aiProbability === "number" ? a.aiProbability : undefined,
-      indicators,
-    };
-  }
-  return {
+  const reasonsDetailed = (r.reasons || []).map((x) => typeof x === "string" ? { text: x, sources: [] } : x);
+  const out = {
+    status: r.status || "ok",
     verdict: r.verdict,          // provavelmente_falso | suspeito | nao_verificado | provavelmente_verdadeiro
-    confidence: r.confidence,
+    verdictLabel: VERDICT_LABELS[r.verdict] || r.verdict,
+    confidence: null,            // removida na v1.1.0; ver "evidence"
+    evidence: r.evidence || null,
+    downgraded: !!r.downgraded,
     summary: r.summary,
     reply: r.reply,
-    reasons: Array.isArray(r.reasons) ? r.reasons : [],
-    claim: r.claimQuery,
+    reasons: reasonsDetailed.map((x) => x.text),
+    reasonsDetailed,
+    claim: r.claimQuery,         // mantido por compatibilidade (é a consulta de busca)
+    claimText: r.claimText || "",
+    query: r.claimQuery,
     factChecks,
     news,
-    aiDetection,
+    meta: r.meta || null,
   };
+  if (CONFIG.MEDIA_SCREENING_RESEARCH && r.mediaScreening) out.mediaScreening = r.mediaScreening;
+  return out;
 }
 
 // ── AUTH ──────────────────────────────────────────────────────────────────
@@ -3825,13 +3628,15 @@ app.post("/api/auth/register", apiJson, rateLimit(5, 30 * 60000), (req, res) => 
   const password = String(req.body?.password || "");
   if (!email || password.length < 6)
     return res.status(400).json({ message: "E-mail válido e senha (mín. 6) obrigatórios." });
+  if (req.body?.acceptPrivacy !== true)
+    return res.status(400).json({ message: "É preciso aceitar o Aviso de Privacidade (acceptPrivacy: true).", code: "consent_required", privacyUrl: `${CONFIG.APP_URL}/privacidade` });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
     return res.status(400).json({ message: "E-mail inválido." });
   if (findUserByEmail(email))
     return res.status(409).json({ message: "E-mail já cadastrado. Faça login." });
 
   const name = email.split("@")[0];
-  const id = createUser({ name, email, password });
+  const id = createUser({ name, email, password, consent: true, researchConsent: req.body?.acceptResearch === true });
   const user = findUserById(id);
   const token = apiIssueToken(id);
   logActivity(id, email, "registro", "app mobile", req);
@@ -3849,6 +3654,20 @@ app.post("/api/auth/login", apiJson, rateLimit(8, 15 * 60000), (req, res) => {
   res.json({ token, user: apiPublicUser(user) });
 });
 
+// v1.1.0: aceite do aviso de privacidade por contas antigas (app)
+app.post("/api/account/consent", apiAuth, apiJson, (req, res) => {
+  if (req.body?.acceptPrivacy !== true) return res.status(400).json({ message: "Envie acceptPrivacy: true.", code: "consent_required" });
+  recordConsent(req.user.id, req.body?.acceptResearch === true);
+  res.json({ ok: true, version: CONFIG.PRIVACY_VERSION });
+});
+function apiRequireConsent(req, res) {
+  if (req.user && !req.user.consent_at) {
+    res.status(403).json({ message: "Aceite o Aviso de Privacidade para continuar.", code: "consent_required", privacyUrl: `${CONFIG.APP_URL}/privacidade` });
+    return false;
+  }
+  return true;
+}
+
 app.get("/api/me", apiAuth, (req, res) => {
   const info = usageInfo(req.user);
   res.json({
@@ -3859,21 +3678,29 @@ app.get("/api/me", apiAuth, (req, res) => {
 
 // ── VERIFICAÇÃO ─────────────────────────────────────────────────────────────
 app.post("/api/verify", apiAuth, apiJson, async (req, res) => {
-  const content = String(req.body?.content || "").trim();
+  if (!apiRequireConsent(req, res)) return;
+  const content = String(req.body?.content || "").trim().slice(0, 2000);
   if (!content) return res.status(400).json({ message: "Envie um texto ou link." });
-
+  const t0 = Date.now();
+  const urls = extractUrls(content);
+  const kind = urls.length > 0 ? "LINK" : "TEXTO";
   try {
-    const urls = extractUrls(content);
-    const result = urls.length > 0 ? await analyzeLink(urls[0]) : await analyzeText(content);
+    const result = urls.length > 0 ? await analyzeLink(urls[0]) : await analyzeText(content, { confirmed: req.body?.confirm === true });
+    if (result.status === "needs_clarification") {
+      logCheckEvent({ userId: req.user.id, channel: "api", inputType: "texto", status: "needs_clarification", result, durationMs: Date.now() - t0 });
+      return res.json({ status: "needs_clarification", claimText: result.claimText, clarification: result.clarification,
+        hint: "Para verificar essa alegação, envie de novo com confirm: true (ou reescreva a mensagem).", meta: result.meta });
+    }
     incrementUsage(req.user.id);
-    addHistory(req.user.id, content, urls.length > 0 ? "LINK" : "TEXTO",
+    const h = addHistory(req.user.id, content, kind,
       { verdict: result.verdict, summary: result.summary, resultJson: serializeResultForHistory(result) });
-    logActivity(req.user.id, req.user.email, "verificacao",
-      `${urls.length > 0 ? "LINK" : "TEXTO"}: ${content.slice(0, 90)}`, req);
+    logActivity(req.user.id, req.user.email, "verificacao", kind, req);
+    logCheckEvent({ userId: req.user.id, channel: "api", status: "ok", result, repeated: h.repeated });
     res.json(apiMapResult(result));
   } catch (e) {
     console.error("[api/verify]", e);
-    res.status(500).json({ message: "Falha na verificação." });
+    logCheckEvent({ userId: req.user.id, channel: "api", inputType: kind.toLowerCase(), status: "error", durationMs: Date.now() - t0, errorStage: e.stage || "server" });
+    res.status(e instanceof LlmError ? 503 : 500).json({ message: e instanceof LlmError ? e.message : "Falha na verificação.", stage: e.stage || "server" });
   }
 });
 
@@ -3900,6 +3727,8 @@ app.get("/api/history", apiAuth, (req, res) => {
     verdict: r.verdict || null,
     summary: r.summary || (r.type ? `Tipo: ${r.type}` : ""),
     createdAt: r.created_at || new Date().toISOString(),
+    firstCheckedAt: r.first_checked_at || r.created_at || null,
+    repeatCount: r.repeat_count || 1,
     hasResult: !!r.verdict,
   })));
 });
@@ -3910,18 +3739,6 @@ app.get("/api/history/:id/result", apiAuth, async (req, res) => {
   if (!result) return res.status(404).json({ message: "Resultado não disponível para este item." });
   const mapped = apiMapResult(result);
   mapped.transcript = result.transcript || "";
-  if (result.aiDetection && result.aiDetection.techniques) {
-    mapped.techniques = apiMapTechniques(result.aiDetection.techniques);
-  }
-  if (Array.isArray(result.frameAnalyses)) {
-    mapped.frames = result.frameAnalyses.map((f, i) => ({
-      frame: f.frameNum || i + 1,
-      isAI: !!f.isAI,
-      score: typeof f.aiProbability === "number" ? f.aiProbability : null,
-      image: null, // miniaturas não são salvas no banco
-      flaggedTechniques: apiMapTechniques(f.techniques).filter((t) => t.flagged).map((t) => t.name),
-    }));
-  }
   res.json(mapped);
 });
 
@@ -3934,6 +3751,67 @@ app.delete("/api/history", apiAuth, (req, res) => {
   clearHistory(req.user.id);
   res.json({ ok: true });
 });
+
+// ══════════════════════════════════════════════════════════
+// v1.1.0: AVALIAÇÃO (somente administradores). Não grava histórico nem conta uso;
+// cada execução gera uma linha em check_events com channel = "eval".
+// ══════════════════════════════════════════════════════════
+async function runEvalVerify(user, body) {
+  const content = String(body?.content || "").trim().slice(0, 2000);
+  if (!content) return { httpStatus: 400, json: { message: "Envie content." } };
+  const exclude = body?.blind ? { urls: Array.isArray(body.blindUrls) ? body.blindUrls : [], claim: String(body.blindClaim || ""), threshold: Number(body.blindThreshold || 0.5) } : null;
+  const t0 = Date.now();
+  try {
+    const urls = extractUrls(content);
+    const result = urls.length > 0 ? await analyzeLink(urls[0], { exclude }) : await analyzeText(content, { confirmed: body?.confirm !== false, exclude });
+    logCheckEvent({ userId: user.id, channel: "eval", status: result.status || "ok", result, durationMs: Date.now() - t0 });
+    const { heatmapBase64, frameBase64s, ...rest } = result;
+    return { httpStatus: 200, json: { ...rest, mapped: result.status === "ok" ? apiMapResult(result) : null } };
+  } catch (e) {
+    logCheckEvent({ userId: user.id, channel: "eval", inputType: "texto", status: "error", durationMs: Date.now() - t0, errorStage: e.stage || "server" });
+    return { httpStatus: e instanceof LlmError ? 503 : 500, json: { status: "error", message: e.message, stage: e.stage || "server", durationMs: Date.now() - t0 } };
+  }
+}
+async function runEvalFactChecks(q) {
+  if (!CONFIG.GOOGLE_FACTCHECK_API_KEY) return { httpStatus: 400, json: { message: "GOOGLE_FACTCHECK_API_KEY não configurada." } };
+  const params = { key: CONFIG.GOOGLE_FACTCHECK_API_KEY, query: String(q.query || q.q || ""), languageCode: String(q.languageCode || "pt-BR"),
+    pageSize: Math.min(Number(q.pageSize || 50), 100) };
+  if (q.pageToken) params.pageToken = String(q.pageToken);
+  if (q.maxAgeDays) params.maxAgeDays = Number(q.maxAgeDays);
+  if (q.reviewPublisherSiteFilter) params.reviewPublisherSiteFilter = String(q.reviewPublisherSiteFilter);
+  try {
+    const { data } = await axios.get(CONFIG.FACTCHECK_API_URL, { params, timeout: 20000 });
+    return { httpStatus: 200, json: data || {} };
+  } catch (e) {
+    return { httpStatus: 502, json: { message: e.response?.data?.error?.message || e.message } };
+  }
+}
+app.post("/admin/eval/verify", requireAuth, requireAdmin, async (req, res) => {
+  const r = await runEvalVerify(req.user, req.body);
+  res.status(r.httpStatus).json(r.json);
+});
+app.get("/admin/eval/factchecks", requireAuth, requireAdmin, async (req, res) => {
+  const r = await runEvalFactChecks(req.query);
+  res.status(r.httpStatus).json(r.json);
+});
+function apiRequireAdmin(req, res) {
+  if (!isAdmin(req.user)) { res.status(403).json({ message: "Somente administradores." }); return false; }
+  return true;
+}
+app.post("/api/eval/verify", apiAuth, apiJson, async (req, res) => {
+  if (!apiRequireAdmin(req, res)) return;
+  const r = await runEvalVerify(req.user, req.body);
+  res.status(r.httpStatus).json(r.json);
+});
+app.get("/api/eval/factchecks", apiAuth, async (req, res) => {
+  if (!apiRequireAdmin(req, res)) return;
+  const r = await runEvalFactChecks(req.query);
+  res.status(r.httpStatus).json(r.json);
+});
+
+// Avaliação (somente administradores): conjunto de alegações, execução nas condições completa e cega, métricas e amostra para anotação
+require("./lib/evaluation").mountEvaluation(app, { db, axios, CONFIG, requireAuth, requireAdmin, apiAuth, isAdmin, analyzeText, logCheckEvent,
+  llmJson, newTrace, searchFactChecks, searchRecentNews });
 
 console.log("📱 API mobile do Ecoa Saúde montada em /api/*");
 // ╚═══════════════════ FIM DO BLOCO — cole antes do app.listen ════════════╝
@@ -3971,23 +3849,23 @@ app.post("/api/verify/image", apiAuth, (req, res) => {
     if (!req.file) return res.status(400).json({ message: "Nenhuma imagem enviada." });
 
     try {
+      if (!apiRequireConsent(req, res)) return;
       const result = await analyzeImage(req.file.path, req.body?.caption || "");
       incrementUsage(req.user.id);
-      addHistory(req.user.id, req.file.originalname || "imagem", "MÍDIA",
+      const h = addHistory(req.user.id, req.file.originalname || "imagem", "MÍDIA",
         { verdict: result.verdict, summary: result.summary, resultJson: serializeResultForHistory(result) });
       logActivity(req.user.id, req.user.email, "verificacao", "MÍDIA (app)", req);
+      logCheckEvent({ userId: req.user.id, channel: "api", status: "ok", result, repeated: h.repeated });
 
       const mapped = apiMapResult(result);
-      // 🔥 Mapa de calor (regiões suspeitas) — mesmo do web
-      mapped.heatmap = result.heatmapBase64
-        ? await apiThumb(result.heatmapBase64, 720)
-        : null;
-      // 🔬 Breakdown das 22 técnicas — mesmo do web
-      mapped.techniques = apiMapTechniques(result.aiDetection?.techniques);
+      // Mapa de textura local: apoio à inspeção visual; não indica como a imagem foi criada
+      mapped.textureMap = result.heatmapBase64 ? await apiThumb(result.heatmapBase64, 720) : null;
+      mapped.mediaNote = MEDIA_NOTE;
       res.json(mapped);
     } catch (e) {
       console.error("[api/verify/image]", e);
-      res.status(500).json({ message: "Falha ao analisar a imagem." });
+      logCheckEvent({ userId: req.user.id, channel: "api", inputType: "imagem", status: "error", errorStage: e.stage || "server" });
+      res.status(e instanceof LlmError ? 503 : 500).json({ message: e instanceof LlmError ? e.message : "Falha ao analisar a imagem." });
     } finally {
       await cleanup(req.file.path);
     }
@@ -4009,35 +3887,27 @@ app.post("/api/verify/video", apiAuth, (req, res) => {
     }
 
     try {
+      if (!apiRequireConsent(req, res)) return;
       const result = await analyzeVideo(req.file.path, req.body?.caption || "");
       incrementUsage(req.user.id);
-      addHistory(req.user.id, req.file.originalname || "vídeo", "MÍDIA",
+      const h = addHistory(req.user.id, req.file.originalname || "vídeo", "MÍDIA",
         { verdict: result.verdict, summary: result.summary, resultJson: serializeResultForHistory(result) });
       logActivity(req.user.id, req.user.email, "verificacao", "VÍDEO (app)", req);
+      logCheckEvent({ userId: req.user.id, channel: "api", status: "ok", result, repeated: h.repeated });
 
       const mapped = apiMapResult(result);
       mapped.transcript = result.transcript || "";
-
-      // 🎬 Frames com miniatura + score + técnicas ativadas — mesmo do web
-      const analyses = Array.isArray(result.frameAnalyses) ? result.frameAnalyses : [];
+      mapped.framesAnalyzed = result.framesAnalyzed || 0;
+      mapped.mediaNote = MEDIA_NOTE_VIDEO;
       const b64s = Array.isArray(result.frameBase64s) ? result.frameBase64s : [];
       mapped.frames = [];
-      for (let i = 0; i < analyses.length; i++) {
-        const f = analyses[i];
-        mapped.frames.push({
-          frame: f.frameNum || i + 1,
-          isAI: !!f.isAI,
-          score: typeof f.aiProbability === "number" ? f.aiProbability : null,
-          image: b64s[i] ? await apiThumb(b64s[i], 360) : null,
-          flaggedTechniques: apiMapTechniques(f.techniques)
-            .filter((t) => t.flagged)
-            .map((t) => t.name),
-        });
-      }
+      for (let i = 0; i < b64s.length; i++) mapped.frames.push({ frame: i + 1, image: await apiThumb(b64s[i], 360) });
+      if (CONFIG.MEDIA_SCREENING_RESEARCH && Array.isArray(result.frameAnalyses)) mapped.frameScreening = result.frameAnalyses;
       res.json(mapped);
     } catch (e) {
       console.error("[api/verify/video]", e);
-      res.status(500).json({ message: "Falha ao analisar o vídeo." });
+      logCheckEvent({ userId: req.user.id, channel: "api", inputType: "video", status: "error", errorStage: e.stage || "server" });
+      res.status(e instanceof LlmError ? 503 : 500).json({ message: e instanceof LlmError ? e.message : "Falha ao analisar o vídeo." });
     } finally {
       await cleanup(req.file.path);
     }
