@@ -23,9 +23,9 @@ are left out. The server then draws the same number of claims per label (`--per-
 seed (`--seed`, default 2026). Each claim also gets a health topic (`topicOf`), used in the analysis by category.
 
 For the article, a first set of 122 claims (tag `v110b`) served as a development set: it exposed problems that
-were fixed before release. The results reported come from a second set drawn afterwards with another seed and
-without the claims of the first (`excludeTags`), so the fixes were not tuned on it. The first set was also
-checked again with the released version, for comparison.
+were fixed before release (its later runs are tagged `v110c`, before the last two fixes, and `v110-dev`, with
+v1.1.0). The results reported come from a second set of 120 claims (`v110-test`, seed 2027) drawn afterwards
+without the claims of the first (`excludeTags`), so the fixes were not tuned on it, and run once with v1.1.0.
 
 ## 2. Two conditions
 
@@ -86,6 +86,39 @@ interface used before v1.1.0.
 photographs from the public-domain sample images of scikit-image (`astronaut`, `coffee`, `rocket`, `chelsea`,
 `immunohistochemistry`, `hubble_deep_field`, `retina`), all of which were scored above the threshold in all four
 versions.
+
+## 6. Results of v1.1.0
+
+The runs reported in the article were made on 17 December 2026 through the deployed server, with
+`gpt-4o-mini-2024-07-18`. Their files are in `results/`:
+
+| File | Content |
+|---|---|
+| `v110-test-dataset.json` | Held-out test set: 120 claims (60 rated false, 60 misleading), with the agency's review, rating, reference label and topic |
+| `v110-test-runs.jsonl` | One line per check (120 claims × 2 conditions): verdict, evidence level, retrieved items with their relevance labels, reasons with the sources they cite, times, tokens and service failures |
+| `v110-test-metrics.json` | The metrics of section 3 |
+| `v110-test-error-analysis.json` | `node eval/error-analysis.js v110-test`: label given to the claim's own review, citations, errors by type, agreement between agencies and use of the rating rule |
+| `v110-test-annotation-sample.json`, `v110-test-annotation-key.json` | The 30-claim annotation sample and the system's labels for it |
+| `v110-dev-*` | The same for the development set, checked again with v1.1.0 |
+| `v110c-dev-metrics-before-final-fixes.json` | The development set before the last two fixes |
+
+Main results on the test set:
+
+| | Full | Blind |
+|---|---|---|
+| Accuracy (95% CI) | 75.0% (66.6–81.9%) | 57.5% (48.6–66.0%) |
+| Coverage | 93.3% | 83.3% |
+| Accuracy among answered claims | 80.4% | 69.0% |
+| Macro-F1 | 0.78 | 0.63 |
+| Accuracy with a fact-check of the same claim | 90.0% (90 claims) | 75.5% (49 claims) |
+| Accuracy with only relevant news | 34.6% (26 claims) | 57.4% (54 claims) |
+| Not verified for lack of relevant evidence | 4 claims | 15 claims |
+| Claim's own review retrieved | 77 of 120 (64%) | removed |
+| Median time per check (90th percentile) | 8.3 s (9.7 s) | 8.3 s (9.7 s) |
+| Mean cost per check at gpt-4o-mini prices | US$0.0008 | US$0.0008 |
+
+The test set has no claim rated true (agencies seldom rate health rumours true), so it cannot show how often
+true claims are called false. The annotation results will be added here when both annotators have finished.
 
 ## Live services
 
