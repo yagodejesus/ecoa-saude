@@ -742,12 +742,12 @@ function summarizeFactChecks(fc) {
   if (!fc.length) return "Nenhuma checagem encontrada.";
   return fc.map((item)=>{
     const reviews = item.reviews.length ? item.reviews.slice(0, 3).map(r=>`- ${r.publisher}: ${r.textualRating||"sem rating"} | ${truncate(r.title, 180)||"sem título"} | data: ${r.reviewDate||item.claimDate||"desconhecida"}`).join("\n") : "- Sem reviews";
-    return [`[${item.id}]`,`Alegação checada: ${truncate(item.text, 300)||"sem texto"}`,`Autor: ${item.claimant||"desconhecido"}`,`Reviews:`,reviews].join("\n");
+    return [`[${item.id}]${item.relevance && RELEVANCE_LABELS[item.relevance] ? ` (${RELEVANCE_LABELS[item.relevance]})` : ""}`,`Alegação checada: ${truncate(item.text, 300)||"sem texto"}`,`Autor: ${item.claimant||"desconhecido"}`,`Reviews:`,reviews].join("\n");
   }).join("\n\n");
 }
 function summarizeRecentNews(items) {
   if (!items.length) return "Nenhuma notícia recente.";
-  return items.map((item)=>`[${item.id}] ${truncate(item.title, 220)} | fonte: ${item.source||item.sourceDomain||"desconhecida"} | data: ${item.pubDate||"desconhecida"}`).join("\n");
+  return items.map((item)=>`[${item.id}]${item.relevance && RELEVANCE_LABELS[item.relevance] ? ` (${RELEVANCE_LABELS[item.relevance]})` : ""} ${truncate(item.title, 220)} | fonte: ${item.source||item.sourceDomain||"desconhecida"} | data: ${item.pubDate||"desconhecida"}`).join("\n");
 }
 
 const LLM_SYSTEM_PROMPT = `Você é um verificador de fatos profissional sênior, no padrão das melhores agências brasileiras de checagem (Lupa, Aos Fatos, Comprova).
@@ -923,46 +923,118 @@ function prepareEvidenceSummary({ factChecks=[], recentNews=[] }) {
 
 const VERDICTS = ["provavelmente_falso", "suspeito", "nao_verificado", "provavelmente_verdadeiro"];
 const RELEVANCE = ["mesma_alegacao", "relacionada", "irrelevante"];
+const RELEVANCE_LABELS = { mesma_alegacao: "mesma alegação", relacionada: "relacionada", irrelevante: "irrelevante" };
 const isRelevant = (lab) => lab === "mesma_alegacao" || lab === "relacionada";
 const INSUFFICIENT_SUMMARY = "Não encontramos checagens nem notícias que tratem desta alegação. Por isso, a Ecoa Saúde não emite um veredito.";
 const INSUFFICIENT_REPLY = "A busca não encontrou checagens de agências nem notícias que tratem diretamente desta alegação. Isso não quer dizer que ela seja verdadeira ou falsa: boatos locais muitas vezes não aparecem na imprensa. Antes de compartilhar, procure a unidade de saúde, um profissional de saúde ou os canais oficiais do Ministério da Saúde e da secretaria de saúde do seu município.";
 
-async function classifyContent({ contentText, images=[], factChecks=[], recentNews=[], claimQuery="", isDynamic=false, trace=null }) {
-  // Só os primeiros itens vão para o modelo; só eles podem ser citados e exibidos.
+// O modelo escreve identificadores e rótulos de vários jeitos ("[F1]", "f 1", "Mesma alegação"...): forma canônica
+function normEvidenceId(v) {
+  const m = String(v ?? "").toUpperCase().match(/([FN])\s*-?\s*(\d{1,2})/);
+  return m ? `${m[1]}${Number(m[2])}` : "";
+}
+function normRelevance(v) {
+  const t = String(v ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]+/g, "_").replace(/^_+/, "");
+  if (/^(mesma|same|identica|equivalente)/.test(t)) return "mesma_alegacao";
+  if (/^(irrelevan|nao_relac|nao_relevan|sem_relac|unrelated|not_relevant|outro_assunto)/.test(t)) return "irrelevante";
+  if (/^(relacionad|related|relevante|parcial)/.test(t)) return "relacionada";
+  return "";
+}
+function normVerdict(v) {
+  const t = String(v ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/[\s-]+/g, "_");
+  return VERDICTS.includes(t) ? t : "";
+}
+// Aceita {"F1": "relacionada"}, [{"id": "F1", "relevance": "..."}] e variações de nomes de campo
+function parseRelevance(raw) {
+  const out = new Map();
+  const put = (id, lab) => { const i = normEvidenceId(id), l = normRelevance(lab); if (i && l) out.set(i, l); };
+  const src = raw && (raw.evidence ?? raw.evidencias ?? raw.relevance ?? raw.relevancia ?? raw.itens ?? raw.items ?? raw);
+  if (Array.isArray(src)) {
+    for (const e of src) put(e?.id ?? e?.item ?? e?.fonte, e?.relevance ?? e?.relevancia ?? e?.label ?? e?.rotulo ?? e?.classificacao);
+  } else if (src && typeof src === "object") {
+    for (const [k, v] of Object.entries(src)) put(k, v && typeof v === "object" ? (v.relevance ?? v.relevancia ?? v.label) : v);
+  }
+  return out;
+}
+function describeFcItem(fc) {
+  const rv = fc.reviews?.[0] || {};
+  return `[${fc.id}] Checagem de ${rv.publisher || "agência"} (${fmtDateBr(rv.reviewDate || fc.claimDate) || "sem data"}) sobre a alegação "${truncate(fc.text, 300) || "sem texto"}" — classificação: ${rv.textualRating || "sem classificação"}`;
+}
+function describeNewsItem(n) {
+  return `[${n.id}] Notícia de ${n.source || n.sourceDomain || "veículo"} (${fmtDateBr(n.pubDate) || "sem data"}): "${truncate(n.title, 220)}"`;
+}
+
+// Passo 3: relevância de cada item encontrado, numa chamada própria ao modelo
+async function labelRelevance({ claim, lines, trace }) {
+  const r = await llmJson({ prompt: `ALEGAÇÃO A VERIFICAR: "${claim}"
+
+Os itens abaixo foram encontrados por uma busca automática em checagens de agências e notícias. Para CADA item, diga se ele:
+- "mesma_alegacao": trata da mesma alegação ou de uma equivalente, com outras palavras;
+- "relacionada": trata do mesmo assunto e ajuda a avaliar a alegação, mas não a examina diretamente;
+- "irrelevante": não ajuda a avaliar a alegação (outro assunto, outro país ou outra época sem relação com a alegação, ou só tem palavras em comum).
+
+ITENS:
+${lines.join("\n")}
+
+Responda APENAS com JSON, com TODOS os ${lines.length} itens e só estes três valores. Exemplo: {"F1": "mesma_alegacao", "F2": "irrelevante", "N1": "relacionada"}` }, trace, "relevance");
+  return parseRelevance(r);
+}
+
+async function classifyContent({ contentText, claimText="", images=[], factChecks=[], recentNews=[], claimQuery="", isDynamic=false, trace=null }) {
+  // Só os primeiros itens são avaliados; só eles podem ser citados e exibidos.
   const fcShown = factChecks.slice(0, MAX_FC_TO_MODEL);
   const newsShown = recentNews.slice(0, MAX_NEWS_TO_MODEL);
   fcShown.forEach((fc, i) => { fc.id = `F${i + 1}`; });
   newsShown.forEach((n, i) => { n.id = `N${i + 1}`; });
-  const ev = prepareEvidenceSummary({ factChecks: fcShown, recentNews: newsShown });
+  const claim = String(claimText || "").trim() || truncate(contentText, 600);
+
+  // Passo 3: relevância. Itens irrelevantes (ou sem rótulo) não chegam ao veredito.
+  let rel = new Map();
+  if (fcShown.length + newsShown.length) {
+    rel = await labelRelevance({ claim, lines: [...fcShown.map(describeFcItem), ...newsShown.map(describeNewsItem)], trace });
+  }
+  fcShown.forEach(fc => { fc.relevance = rel.get(fc.id) || "nao_avaliada"; });
+  newsShown.forEach(n => { n.relevance = rel.get(n.id) || "nao_avaliada"; });
+  const fcRel = fcShown.filter(fc => isRelevant(fc.relevance));
+  const newsRel = newsShown.filter(n => isRelevant(n.relevance));
+  const level = fcShown.some(fc => fc.relevance === "mesma_alegacao") ? "checagem_da_alegacao"
+    : fcRel.length ? "checagens_relacionadas" : newsRel.length ? "noticias" : "insuficiente";
+  const evidence = { level, factChecks: fcShown.length, factChecksRelevant: fcRel.length, news: newsShown.length, newsRelevant: newsRel.length };
+
+  // Sem evidência relevante não há veredito: o modelo nem é consultado (a falta de cobertura não é evidência de falsidade)
+  if (!fcRel.length && !newsRel.length) {
+    const found = fcShown.length + newsShown.length;
+    return { verdict: "nao_verificado", summary: INSUFFICIENT_SUMMARY, reply: INSUFFICIENT_REPLY, downgraded: false, evidence,
+      reasons: [{ text: found
+        ? `Nenhum dos ${found} itens encontrados (${plural(fcShown.length, "checagem", "checagens")} e ${plural(newsShown.length, "notícia", "notícias")}) trata desta alegação.`
+        : "A busca não encontrou checagens nem notícias sobre esta alegação.", sources: [] }] };
+  }
+
+  // Passo 4: veredito, só com os itens relevantes
+  const ev = prepareEvidenceSummary({ factChecks: fcRel, recentNews: newsRel });
   const r = await llmJson({
     prompt: `DATA ATUAL: ${new Date().toLocaleDateString("pt-BR", { day:"2-digit", month:"long", year:"numeric" })}
 CONSULTA PESQUISADA: ${claimQuery||"não informada"}
 TEMA DINÂMICO (evento em andamento): ${isDynamic?"SIM — priorize as notícias mais recentes sobre checagens antigas":"não"}
 
 ═══ DEFINIÇÃO DOS VEREDITOS ═══
-- provavelmente_falso: evidências RELEVANTES contradizem a alegação (checagens desmentem esta alegação ou uma equivalente, ou fontes confiáveis mostram fatos incompatíveis com ela)
-- suspeito: segundo evidências relevantes, a alegação distorce, exagera ou tira de contexto um fato, ou as evidências relevantes são parcialmente contrárias
-- nao_verificado: não há evidência relevante suficiente para confirmar ou negar. Use este veredito sempre que as checagens e notícias abaixo não tratarem desta alegação. A ausência de cobertura não é evidência de falsidade.
+- provavelmente_falso: as evidências abaixo contradizem a alegação (checagens desmentem esta alegação ou uma equivalente, ou fontes confiáveis mostram fatos incompatíveis com ela)
+- suspeito: segundo as evidências abaixo, a alegação distorce, exagera ou tira de contexto um fato, ou as evidências são parcialmente contrárias
+- nao_verificado: as evidências abaixo não bastam para confirmar nem negar a alegação. A ausência de cobertura não é evidência de falsidade.
 - provavelmente_verdadeiro: fontes confiáveis e independentes, entre as evidências abaixo, confirmam a alegação
 
-═══ RELEVÂNCIA DAS EVIDÊNCIAS ═══
-Classifique CADA item das listas abaixo (F1, F2... e N1, N2...):
-- "mesma_alegacao": trata da mesma alegação ou de uma equivalente
-- "relacionada": mesmo tema, mas outra alegação (por exemplo, outra afirmação sobre a mesma vacina)
-- "irrelevante": outro assunto, outro país sem relação com a alegação, ou informação que não se aplica à alegação
-Baseie o veredito apenas em itens "mesma_alegacao" ou "relacionada".
+Todos os itens abaixo foram considerados relevantes para a alegação ("mesma alegação" ou "relacionada").
 
 ═══ FORMATO DA RESPOSTA (JSON) ═══
 {
   "verdict": "um dos 4 vereditos",
   "summary": "2-3 frases diretas: o veredito e o motivo principal, citando a evidência mais forte",
   "reasons": [{"text": "motivo ESPECÍFICO, citando o veículo e a data (ex: 'O Estadão noticiou em 05/05/2026 que...')", "sources": ["F1"]}],
-  "reply": "Conclusão completa em 4-8 frases: (1) contextualize a alegação; (2) o que as evidências mostram, com fontes e datas; (3) o que permanece incerto, se algo; (4) orientação prática e específica ao leitor. Escreva como o parágrafo final de uma checagem profissional publicada.",
-  "evidence": [{"id": "F1", "relevance": "mesma_alegacao"}, {"id": "N1", "relevance": "irrelevante"}]
+  "reply": "Conclusão completa em 4-8 frases: (1) contextualize a alegação; (2) o que as evidências mostram, com fontes e datas; (3) o que permanece incerto, se algo; (4) orientação prática e específica ao leitor. Escreva como o parágrafo final de uma checagem profissional publicada."
 }
-Regras: escreva de 3 a 5 motivos; cada motivo deve citar em "sources" os ids das evidências relevantes que o sustentam; não cite itens irrelevantes. Se não houver evidência relevante, use "nao_verificado" e explique, em um motivo com "sources" vazio, o que não foi encontrado.
+Regras: escreva de 3 a 5 motivos; cada motivo deve listar em "sources" os ids (F1, N1...) dos itens abaixo que o sustentam. Use só os itens listados.
 
-═══ CONTEÚDO A VERIFICAR ═══
+═══ CONTEÚDO ENVIADO ═══
 ${contentText}
 
 ═══ CHECAGENS DE AGÊNCIAS PUBLICADAS NOS ÚLTIMOS 90 DIAS ═══
@@ -971,53 +1043,36 @@ ${ev.recentFactChecksText}
 ═══ CHECAGENS DE AGÊNCIAS MAIS ANTIGAS ═══
 ${ev.allFactChecksText || "Nenhuma."}
 
-═══ NOTÍCIAS RECENTES ═══
+═══ NOTÍCIAS ═══
 ${ev.recentNewsText}`,
     images
   }, trace, "classification");
 
-  // Relevância atribuída pelo modelo a cada item (itens sem rótulo ficam "nao_avaliada")
-  const rel = new Map();
-  for (const e of (Array.isArray(r.evidence) ? r.evidence : [])) {
-    const id = String(e?.id || "").trim().toUpperCase();
-    const lab = String(e?.relevance || "").trim().toLowerCase();
-    if (/^[FN]\d+$/.test(id) && RELEVANCE.includes(lab)) rel.set(id, lab);
-  }
-  fcShown.forEach(fc => { fc.relevance = rel.get(fc.id) || "nao_avaliada"; });
-  newsShown.forEach(n => { n.relevance = rel.get(n.id) || "nao_avaliada"; });
-  const known = new Set([...fcShown, ...newsShown].map(x => x.id));
-
-  // Motivos com as fontes citadas (só ids conhecidos e não irrelevantes)
+  // Motivos com as fontes citadas (só ids de itens relevantes); fontes também aceitas no próprio texto ("[F1]")
+  const known = new Set([...fcRel, ...newsRel].map(x => x.id));
+  const idsIn = (v) => [...new Set((Array.isArray(v) ? v : String(v ?? "").split(/[,;\s]+/)).map(normEvidenceId))].filter(id => known.has(id));
   const reasons = (Array.isArray(r.reasons) ? r.reasons : []).map(x => typeof x === "string"
-    ? { text: x.trim(), sources: [] }
-    : { text: String(x?.text || "").trim(),
-        sources: [...new Set((Array.isArray(x?.sources) ? x.sources : []).map(v => String(v).trim().toUpperCase()))]
-          .filter(v => known.has(v) && rel.get(v) !== "irrelevante") }
+    ? { text: x.trim(), sources: idsIn(x.match(/\[?[FN]\s*-?\s*\d{1,2}\]?/gi) || []) }
+    : { text: String(x?.text || "").trim(), sources: idsIn(x?.sources) }
   ).filter(x => x.text);
 
-  const fcRel = fcShown.filter(fc => isRelevant(fc.relevance));
-  const newsRel = newsShown.filter(n => isRelevant(n.relevance));
-  const level = fcShown.some(fc => fc.relevance === "mesma_alegacao") ? "checagem_da_alegacao"
-    : fcRel.length ? "checagens_relacionadas" : newsRel.length ? "noticias" : "insuficiente";
-
-  // Evidência insuficiente: um veredito diferente de "não verificado" precisa citar ao menos uma fonte relevante.
-  let verdict = VERDICTS.includes(r.verdict) ? r.verdict : "nao_verificado";
-  const citesRelevant = reasons.some(x => x.sources.some(id => isRelevant(rel.get(id))));
+  // Passo 5: um veredito diferente de "não verificado" precisa citar ao menos um item relevante
+  const verdict = normVerdict(r.verdict) || "nao_verificado";
   const out = {
     verdict,
     summary: String(r.summary || "").trim() || "Não foi possível concluir.",
     reasons,
     reply: String(r.reply || "").trim() || "Não foi possível gerar uma análise completa. Tente novamente.",
     downgraded: false,
-    evidence: { level, factChecks: fcShown.length, factChecksRelevant: fcRel.length, news: newsShown.length, newsRelevant: newsRel.length }
+    evidence
   };
-  if (verdict !== "nao_verificado" && !citesRelevant) {
+  if (verdict !== "nao_verificado" && !reasons.some(x => x.sources.length)) {
     out.modelOutput = { verdict, summary: out.summary, reasons: out.reasons, reply: out.reply };
     out.verdict = "nao_verificado";
     out.downgraded = true;
-    out.summary = INSUFFICIENT_SUMMARY;
+    out.summary = "As fontes encontradas tratam do tema, mas a resposta do modelo não indicou qual delas sustenta o veredito. Por isso, a Ecoa Saúde não emite um veredito.";
     out.reply = INSUFFICIENT_REPLY;
-    out.reasons = [{ text: "Nenhuma das checagens ou notícias encontradas trata diretamente desta alegação.", sources: [] }];
+    out.reasons = [{ text: "O veredito proposto não citou nenhuma das fontes relevantes encontradas.", sources: [] }];
   }
   return out;
 }
@@ -1047,7 +1102,7 @@ async function analyzeText(text, opts = {}) {
   }
   const query = ci.query||shortQuery(text);
   const { factChecks, recentNews, blindRemoved, blindRemovedNews } = await retrieveEvidence(query, trace, opts.exclude);
-  const result = await classifyContent({ contentText:`Texto:\n${text}\n\nAlegação:\n${ci.claim||"não identificada"}`, factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(text), trace });
+  const result = await classifyContent({ contentText:`Texto:\n${text}\n\nAlegação:\n${ci.claim||"não identificada"}`, claimText: ci.claim || text, factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(text), trace });
   return { status:"ok", inputType:"texto", ...result, claimText: ci.claim, extractionAmbiguous: ci.ambiguous, claimQuery:query, factChecks, recentNews, ...(opts.exclude ? { blindRemoved, blindRemovedNews } : {}), meta: traceMeta(trace) };
 }
 async function analyzeLink(url, opts = {}) {
@@ -1057,7 +1112,7 @@ async function analyzeLink(url, opts = {}) {
   const ci = await buildClaimQuery(text, [], trace);
   const query = ci.query||shortQuery(page.title)||getSourceDomain(url);
   const { factChecks, recentNews, blindRemoved, blindRemovedNews } = await retrieveEvidence(query, trace, opts.exclude);
-  const result = await classifyContent({ contentText:`${text}\n\nAlegação:\n${ci.claim||"não identificada"}`, factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(text), trace });
+  const result = await classifyContent({ contentText:`${text}\n\nAlegação:\n${ci.claim||"não identificada"}`, claimText: ci.claim || page.title, factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(text), trace });
   return { status:"ok", inputType:"link", ...result, page, claimText: ci.claim, claimQuery:query, factChecks, recentNews, ...(opts.exclude ? { blindRemoved, blindRemovedNews } : {}), meta: traceMeta(trace) };
 }
 async function imageToBase64(p) { return (await fs.readFile(p)).toString("base64"); }
@@ -1074,7 +1129,7 @@ async function analyzeImage(imagePath, caption="") {
   const ci = await buildClaimQuery(`Legenda: ${caption||"sem legenda"}`, [b64], trace);
   const query = ci.query||shortQuery(caption)||"imagem";
   const { factChecks, recentNews } = await retrieveEvidence(query, trace);
-  const result = await classifyContent({ contentText:`Legenda: ${caption||"sem legenda"}\n\nAlegação:\n${ci.claim||"não identificada"}`, images:[b64], factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(caption), trace });
+  const result = await classifyContent({ contentText:`Legenda: ${caption||"sem legenda"}\n\nAlegação:\n${ci.claim||"não identificada"}`, claimText: ci.claim || caption, images:[b64], factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(caption), trace });
   return { status:"ok", inputType:"imagem", ...result, claimText: ci.claim, claimQuery:query, factChecks, recentNews, heatmapBase64, ...(mediaScreening ? { mediaScreening } : {}), meta: traceMeta(trace) };
 }
 // Valores brutos da triagem, sem rótulo categórico, para pesquisa
@@ -1144,7 +1199,7 @@ async function analyzeVideo(videoPath, caption="") {
       const ctx = `Legenda: ${caption||"sem legenda"}\nTranscrição: indisponível (ffmpeg não instalado)`;
       const query = caption||"video";
       const { factChecks, recentNews } = await retrieveEvidence(query, trace);
-      const result = await classifyContent({ contentText:`${ctx}\n\nAlegação: não identificada`, images:[], factChecks, recentNews, claimQuery:query, isDynamic:isDynamicClaim(ctx), trace });
+      const result = await classifyContent({ contentText:`${ctx}\n\nAlegação: não identificada`, claimText: caption, images:[], factChecks, recentNews, claimQuery:query, isDynamic:isDynamicClaim(ctx), trace });
       return { 
         status:"ok",
         meta: traceMeta(trace),
@@ -1171,7 +1226,7 @@ async function analyzeVideo(videoPath, caption="") {
     const ci = await buildClaimQuery(ctx, frameBase64s, trace);
     const query = ci.query||shortQuery(caption)||shortQuery(transcript)||"video";
     const { factChecks, recentNews } = await retrieveEvidence(query, trace);
-    const result = await classifyContent({ contentText:`${ctx}\n\nAlegação:\n${ci.claim||"não identificada"}`, images:frameBase64s, factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(ctx), trace });
+    const result = await classifyContent({ contentText:`${ctx}\n\nAlegação:\n${ci.claim||"não identificada"}`, claimText: ci.claim || caption, images:frameBase64s, factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(ctx), trace });
     return { status:"ok", inputType:"video", ...result, claimText: ci.claim, transcript, claimQuery:query, factChecks, recentNews, framesAnalyzed: framePaths.length, ...(frameAnalyses.length ? { frameAnalyses } : {}), frameBase64s, ffmpegAvailable: true, meta: traceMeta(trace) };
   } finally { await cleanup(framesDir); await cleanup(audioPath); }
 }

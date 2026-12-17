@@ -6,10 +6,12 @@ Changes made in response to the peer review of the article on Ecoa Saúde.
 
 ### Checking
 
-- Each retrieved fact-check and news item gets an identifier (F1–F8, N1–N12). The model labels every item as
-  same claim, related or irrelevant, and every reason lists the items that support it.
+- Each retrieved fact-check and news item gets an identifier (F1–F8, N1–N12). A separate model call labels every
+  item as same claim, related or irrelevant; only relevant items reach the verdict, and every reason lists the
+  items that support it. Without relevant items, the answer is "not verified" and no verdict is requested.
 - A verdict other than "not verified" that cites no relevant item is changed to "not verified"; the model's
-  original answer is kept for research.
+  original answer is kept for research. Identifiers and labels written in other forms ("[F1]", "Mesma alegação")
+  are recognised.
 - The prompt no longer treats missing coverage as a warning sign: without relevant evidence the verdict is
   "not verified".
 - The confidence percentage was removed. The report describes the evidence instead (fact-check of this claim,
@@ -44,6 +46,7 @@ Changes made in response to the peer review of the article on Ecoa Saúde.
 - Evaluation harness (`lib/evaluation.js`, `eval/`): claim set from Brazilian fact-checkers, full and blind
   conditions, metrics, annotation sample, agreement between annotators, and media evaluation on labelled images.
 - Live-services check (`npm run check:live`, `/api/eval/live-check`).
+- A claim set can be copied to a new tag (`fromTag`), to run the same claims again.
 - Tests extended to the new behaviour (`npm test`). `/health` returns the version.
 
 ### Fixed
