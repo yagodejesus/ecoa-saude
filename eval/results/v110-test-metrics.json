@@ -1,0 +1,693 @@
+{
+ "tag": "v110-test",
+ "datasetInfo": {
+  "queries": 42,
+  "pages": 66,
+  "rawClaims": 2136,
+  "candidates": 858,
+  "available": {
+   "false": 588,
+   "misleading": 270,
+   "true": 0
+  },
+  "dropped": {
+   "notBrazilian": 723,
+   "unmappedRating": 28,
+   "notHealth": 22,
+   "length": 23,
+   "duplicate": 368,
+   "excluded": 114
+  },
+  "selected": 120
+ },
+ "generatedAt": "2026-12-17T23:10:06.982Z",
+ "items": 120,
+ "prices": {
+  "priceInPerM": 0.15,
+  "priceOutPerM": 0.6
+ },
+ "dataset": {
+  "byGold": {
+   "misleading": 60,
+   "false": 60
+  },
+  "byTopic": {
+   "vaccines": 44,
+   "treatments_cures": 16,
+   "covid19": 23,
+   "services_policy": 12,
+   "chronic_diet": 12,
+   "other_infectious": 11,
+   "other": 2
+  },
+  "byPublisher": {
+   "UOL Notícias": 15,
+   "Aos Fatos": 20,
+   "Estadão": 40,
+   "Projeto Comprova": 23,
+   "AFP Checamos": 18,
+   "BOL - UOL": 3,
+   "Folha - UOL": 1
+  },
+  "byRating": {
+   "misleading: distorcido": 5,
+   "false: falso": 53,
+   "misleading: nao e bem assim": 2,
+   "misleading: enganoso": 39,
+   "false: falso na realidade esse adenovirus nao tem qualquer relacao com a mpox": 1,
+   "misleading: enganoso postagem desconsidera outros estudos e recomendacoes de autoridades sanitarias do brasil e do mundo que defendem o uso da protecao facial": 1,
+   "misleading: enganoso os dados sao distorcidos nao ha relacao de causa e efeito comprovada com a vacina como informado nos documentos usados como fonte no livro": 1,
+   "false: falso a pesquisa em questao mediu o efeito da vacina em condicoes experimentais outros estudos atestam que nao ha a inoculacao do dna pela vacina": 1,
+   "misleading: enganoso os autores da pesquisa destacam na propria publicacao que os dados utilizados no levantamento preliminar tem limitacoes": 1,
+   "misleading: e enganosa a declaracao do presidente jair bolsonaro sobre estudo anunciado pela universidade de oxford estudo existe mas afirma apenas que uma pesquisa sera iniciada com a ivermectina voltada para pessoas ja infectadas e nao para a prevencao da doenca": 1,
+   "misleading: enganoso o leite materno nao substitui a protecao oferecida pelas vacinas tambem nao ha evidencia de que criancas vacinadas contra a covid 19 possam desenvolver esterilidade no futuro": 1,
+   "false: falso todos os compostos que estao em testes no brasil passaram pelo estagio pre clinico etapa na qual o imunizante e aplicado em animais ainda em laboratorio para saber se ele e seguro para ser testado em humanos": 1,
+   "misleading: e enganoso video em que medico afirma estar observando aumento de casos de cancer do endometrio em pessoas que se imunizaram contra a covid 19": 1,
+   "false: falso a pfizer nao tem nenhum estudo sobre vacinacao em criancas concluido e ate o momento afirma que os beneficios da imunizacao superam os riscos": 1,
+   "misleading: enganoso na epoca ainda nao havia recomendacao para uso de mascaras estudo sobre origem natural do sars cov 2 seria publicado um mes depois": 1,
+   "false: e falso video que afirma que o uso prolongado das mascaras pode afetar o sangue e aumentar os riscos de contagio": 1,
+   "false: falso um video que circula pelas redes sociais mostra imagens de outro hospital que fica em ribeirao preto no interior de sao paulo ele tambem tem pacientes internados com a covid 19": 1,
+   "misleading: sem contexto": 2,
+   "misleading: enganoso textos omitem que ainda ha pacientes em tratamento domiciliar e tambem em leitos ambulatoriais no hospital e o proprio medico que aparece no video diz que as informacoes foram distorcidas alem disso nao existe nenhum registro cientifico ou comparativo de que a melhora clinica dos pacientes foi exclusivamente por conta das medicacoes": 1,
+   "misleading: exagerado": 1,
+   "misleading: enganoso post usa video de uma medica que explica o protocolo adotado pela prefeitura de porto seguro para o tratamento de casos de covid 19 em nenhum momento a medica desmascara politicos ou faz referencia ao presidente jair bolsonaro": 1,
+   "false: falso recomendacao contraria a orientacao da ampla maioria das autoridades e entidades de saude a orientacao para pessoas que apresentam sintomas de covid 19 e procurar assistencia medica e nao se automedicar": 1,
+   "misleading: enganoso post engana ao divulgar como atual uma reportagem que foi levada ao ar no inicio da pandemia de covid 19 quando as recomendacoes da oms eram diferentes": 1,
+   "misleading: e enganosa afirmacao de medico de que a ivermectina e um remedio seguro em altas doses e com estudos comprovados de sua acao antiviral nenhum medicamento e seguro em doses excessivas": 1
+  },
+  "reviewYears": {
+   "min": 2018,
+   "median": 2023,
+   "max": 2026
+  }
+ },
+ "conditions": {
+  "full": {
+   "runs": 120,
+   "failed": 0,
+   "failures": {},
+   "overall": {
+    "n": 120,
+    "correct": 90,
+    "answered": 112,
+    "accuracy": 0.75,
+    "accuracyCI95": [
+     0.666,
+     0.819
+    ],
+    "coverage": 0.933,
+    "selectiveAccuracy": 0.804,
+    "selectiveAccuracyCI95": [
+     0.72,
+     0.867
+    ],
+    "macroF1": 0.778,
+    "perClass": {
+     "false": {
+      "n": 60,
+      "precision": 0.778,
+      "recall": 0.817,
+      "f1": 0.797,
+      "abstained": 4
+     },
+     "misleading": {
+      "n": 60,
+      "precision": 0.854,
+      "recall": 0.683,
+      "f1": 0.759,
+      "abstained": 4
+     },
+     "true": {
+      "n": 0,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "abstained": 0
+     }
+    },
+    "confusion": {
+     "false": {
+      "false": 49,
+      "misleading": 7,
+      "true": 0,
+      "abstain": 4
+     },
+     "misleading": {
+      "false": 14,
+      "misleading": 41,
+      "true": 1,
+      "abstain": 4
+     },
+     "true": {
+      "false": 0,
+      "misleading": 0,
+      "true": 0,
+      "abstain": 0
+     }
+    }
+   },
+   "overallWithFailures": {
+    "n": 120,
+    "correct": 90,
+    "answered": 112,
+    "accuracy": 0.75,
+    "accuracyCI95": [
+     0.666,
+     0.819
+    ],
+    "coverage": 0.933,
+    "selectiveAccuracy": 0.804,
+    "selectiveAccuracyCI95": [
+     0.72,
+     0.867
+    ],
+    "macroF1": 0.778,
+    "perClass": {
+     "false": {
+      "n": 60,
+      "precision": 0.778,
+      "recall": 0.817,
+      "f1": 0.797,
+      "abstained": 4
+     },
+     "misleading": {
+      "n": 60,
+      "precision": 0.854,
+      "recall": 0.683,
+      "f1": 0.759,
+      "abstained": 4
+     },
+     "true": {
+      "n": 0,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "abstained": 0
+     }
+    },
+    "confusion": {
+     "false": {
+      "false": 49,
+      "misleading": 7,
+      "true": 0,
+      "abstain": 4
+     },
+     "misleading": {
+      "false": 14,
+      "misleading": 41,
+      "true": 1,
+      "abstain": 4
+     },
+     "true": {
+      "false": 0,
+      "misleading": 0,
+      "true": 0,
+      "abstain": 0
+     }
+    }
+   },
+   "byTopic": {
+    "chronic_diet": {
+     "n": 12,
+     "accuracy": 0.75,
+     "coverage": 0.833,
+     "selectiveAccuracy": 0.9
+    },
+    "covid19": {
+     "n": 23,
+     "accuracy": 0.783,
+     "coverage": 0.913,
+     "selectiveAccuracy": 0.857
+    },
+    "other": {
+     "n": 2,
+     "accuracy": 1,
+     "coverage": 1,
+     "selectiveAccuracy": 1
+    },
+    "other_infectious": {
+     "n": 11,
+     "accuracy": 0.636,
+     "coverage": 1,
+     "selectiveAccuracy": 0.636
+    },
+    "services_policy": {
+     "n": 12,
+     "accuracy": 0.667,
+     "coverage": 0.917,
+     "selectiveAccuracy": 0.727
+    },
+    "treatments_cures": {
+     "n": 16,
+     "accuracy": 0.688,
+     "coverage": 0.938,
+     "selectiveAccuracy": 0.733
+    },
+    "vaccines": {
+     "n": 44,
+     "accuracy": 0.795,
+     "coverage": 0.955,
+     "selectiveAccuracy": 0.833
+    }
+   },
+   "byEvidenceLevel": {
+    "checagem_da_alegacao": {
+     "n": 90,
+     "accuracy": 0.9,
+     "coverage": 1,
+     "selectiveAccuracy": 0.9,
+     "verdicts": {
+      "false": 54,
+      "misleading": 36
+     }
+    },
+    "checagens_relacionadas": {
+     "n": 0,
+     "accuracy": null,
+     "coverage": null,
+     "selectiveAccuracy": null,
+     "verdicts": {}
+    },
+    "noticias": {
+     "n": 26,
+     "accuracy": 0.346,
+     "coverage": 0.846,
+     "selectiveAccuracy": 0.409,
+     "verdicts": {
+      "false": 9,
+      "misleading": 12,
+      "true": 1,
+      "abstain": 4
+     }
+    },
+    "insuficiente": {
+     "n": 4,
+     "accuracy": 0,
+     "coverage": 0,
+     "selectiveAccuracy": null,
+     "verdicts": {
+      "abstain": 4
+     }
+    }
+   },
+   "downgrades": {
+    "n": 0,
+    "modelVerdictWasCorrect": 0,
+    "byModelVerdict": {}
+   },
+   "negativeVerdicts": {
+    "n": 111,
+    "byEvidenceLevel": {
+     "checagem_da_alegacao": 90,
+     "noticias": 21
+    },
+    "onTrueClaims": 0,
+    "withoutSameClaimEvidence": 21,
+    "withoutSameClaimEvidenceCorrect": 9
+   },
+   "insufficientEvidence": {
+    "n": 4,
+    "nonAbstainingVerdicts": 0
+   },
+   "retrieval": {
+    "goldRetrieved": 77,
+    "goldRetrievedShare": 0.642,
+    "claimsWithAnyFactCheck": 94,
+    "claimsWithSameClaimFactCheck": 90,
+    "claimsWithAnyNews": 116,
+    "meanFactChecksRetrieved": 1.892,
+    "meanNewsRetrieved": 16.492,
+    "modelRelevance": {
+     "factChecks": {
+      "items": 221,
+      "labelled": 221,
+      "sameClaim": 173,
+      "related": 8,
+      "irrelevant": 40,
+      "irrelevantShare": 0.181
+     },
+     "news": {
+      "items": 1245,
+      "labelled": 1245,
+      "sameClaim": 78,
+      "related": 438,
+      "irrelevant": 729,
+      "irrelevantShare": 0.586
+     }
+    },
+    "blindRemovedFactChecks": 0,
+    "blindRemovedNews": 0,
+    "extractionAmbiguous": 0
+   },
+   "reasons": {
+    "n": 274,
+    "withSources": 270,
+    "meanSourcesPerReason": 1.069
+   },
+   "performance": {
+    "totalMs": {
+     "median": 8320.5,
+     "p90": 9656.4,
+     "max": 10611
+    },
+    "retrievalMs": {
+     "median": 571.5,
+     "p90": 641.5
+    },
+    "extractionMs": {
+     "median": 1152.5,
+     "p90": 1328.9000000000005
+    },
+    "classificationMs": {
+     "median": 4611,
+     "p90": 5529.5
+    },
+    "promptTokens": {
+     "mean": 3233.083,
+     "p90": 3873.800000000001
+    },
+    "completionTokens": {
+     "mean": 537.317,
+     "p90": 659.1
+    },
+    "costPerCheckUSD": {
+     "mean": 0.0008073525000000002,
+     "p90": 0.0009607200000000001
+    },
+    "costTotalUSD": 0.09688230000000002,
+    "model": [
+     "gpt-4o-mini-2024-07-18"
+    ],
+    "sourceErrors": {
+     "news": 2
+    }
+   },
+   "errors": 30
+  },
+  "blind": {
+   "runs": 120,
+   "failed": 0,
+   "failures": {},
+   "overall": {
+    "n": 120,
+    "correct": 69,
+    "answered": 100,
+    "accuracy": 0.575,
+    "accuracyCI95": [
+     0.486,
+     0.66
+    ],
+    "coverage": 0.833,
+    "selectiveAccuracy": 0.69,
+    "selectiveAccuracyCI95": [
+     0.594,
+     0.772
+    ],
+    "macroF1": 0.63,
+    "perClass": {
+     "false": {
+      "n": 60,
+      "precision": 0.698,
+      "recall": 0.617,
+      "f1": 0.655,
+      "abstained": 9
+     },
+     "misleading": {
+      "n": 60,
+      "precision": 0.696,
+      "recall": 0.533,
+      "f1": 0.604,
+      "abstained": 11
+     },
+     "true": {
+      "n": 0,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "abstained": 0
+     }
+    },
+    "confusion": {
+     "false": {
+      "false": 37,
+      "misleading": 14,
+      "true": 0,
+      "abstain": 9
+     },
+     "misleading": {
+      "false": 16,
+      "misleading": 32,
+      "true": 1,
+      "abstain": 11
+     },
+     "true": {
+      "false": 0,
+      "misleading": 0,
+      "true": 0,
+      "abstain": 0
+     }
+    }
+   },
+   "overallWithFailures": {
+    "n": 120,
+    "correct": 69,
+    "answered": 100,
+    "accuracy": 0.575,
+    "accuracyCI95": [
+     0.486,
+     0.66
+    ],
+    "coverage": 0.833,
+    "selectiveAccuracy": 0.69,
+    "selectiveAccuracyCI95": [
+     0.594,
+     0.772
+    ],
+    "macroF1": 0.63,
+    "perClass": {
+     "false": {
+      "n": 60,
+      "precision": 0.698,
+      "recall": 0.617,
+      "f1": 0.655,
+      "abstained": 9
+     },
+     "misleading": {
+      "n": 60,
+      "precision": 0.696,
+      "recall": 0.533,
+      "f1": 0.604,
+      "abstained": 11
+     },
+     "true": {
+      "n": 0,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "abstained": 0
+     }
+    },
+    "confusion": {
+     "false": {
+      "false": 37,
+      "misleading": 14,
+      "true": 0,
+      "abstain": 9
+     },
+     "misleading": {
+      "false": 16,
+      "misleading": 32,
+      "true": 1,
+      "abstain": 11
+     },
+     "true": {
+      "false": 0,
+      "misleading": 0,
+      "true": 0,
+      "abstain": 0
+     }
+    }
+   },
+   "byTopic": {
+    "chronic_diet": {
+     "n": 12,
+     "accuracy": 0.583,
+     "coverage": 0.833,
+     "selectiveAccuracy": 0.7
+    },
+    "covid19": {
+     "n": 23,
+     "accuracy": 0.478,
+     "coverage": 0.652,
+     "selectiveAccuracy": 0.733
+    },
+    "other": {
+     "n": 2,
+     "accuracy": 0.5,
+     "coverage": 0.5,
+     "selectiveAccuracy": 1
+    },
+    "other_infectious": {
+     "n": 11,
+     "accuracy": 0.545,
+     "coverage": 1,
+     "selectiveAccuracy": 0.545
+    },
+    "services_policy": {
+     "n": 12,
+     "accuracy": 0.583,
+     "coverage": 0.75,
+     "selectiveAccuracy": 0.778
+    },
+    "treatments_cures": {
+     "n": 16,
+     "accuracy": 0.563,
+     "coverage": 0.875,
+     "selectiveAccuracy": 0.643
+    },
+    "vaccines": {
+     "n": 44,
+     "accuracy": 0.636,
+     "coverage": 0.909,
+     "selectiveAccuracy": 0.7
+    }
+   },
+   "byEvidenceLevel": {
+    "checagem_da_alegacao": {
+     "n": 49,
+     "accuracy": 0.755,
+     "coverage": 1,
+     "selectiveAccuracy": 0.755,
+     "verdicts": {
+      "false": 35,
+      "misleading": 14
+     }
+    },
+    "checagens_relacionadas": {
+     "n": 2,
+     "accuracy": 0.5,
+     "coverage": 1,
+     "selectiveAccuracy": 0.5,
+     "verdicts": {
+      "misleading": 2
+     }
+    },
+    "noticias": {
+     "n": 54,
+     "accuracy": 0.574,
+     "coverage": 0.907,
+     "selectiveAccuracy": 0.633,
+     "verdicts": {
+      "false": 18,
+      "misleading": 30,
+      "true": 1,
+      "abstain": 5
+     }
+    },
+    "insuficiente": {
+     "n": 15,
+     "accuracy": 0,
+     "coverage": 0,
+     "selectiveAccuracy": null,
+     "verdicts": {
+      "abstain": 15
+     }
+    }
+   },
+   "downgrades": {
+    "n": 0,
+    "modelVerdictWasCorrect": 0,
+    "byModelVerdict": {}
+   },
+   "negativeVerdicts": {
+    "n": 99,
+    "byEvidenceLevel": {
+     "noticias": 48,
+     "checagem_da_alegacao": 49,
+     "checagens_relacionadas": 2
+    },
+    "onTrueClaims": 0,
+    "withoutSameClaimEvidence": 50,
+    "withoutSameClaimEvidenceCorrect": 32
+   },
+   "insufficientEvidence": {
+    "n": 15,
+    "nonAbstainingVerdicts": 0
+   },
+   "retrieval": {
+    "goldRetrieved": 0,
+    "goldRetrievedShare": 0,
+    "claimsWithAnyFactCheck": 55,
+    "claimsWithSameClaimFactCheck": 49,
+    "claimsWithAnyNews": 111,
+    "meanFactChecksRetrieved": 1.067,
+    "meanNewsRetrieved": 15.658,
+    "modelRelevance": {
+     "factChecks": {
+      "items": 124,
+      "labelled": 124,
+      "sameClaim": 89,
+      "related": 9,
+      "irrelevant": 26,
+      "irrelevantShare": 0.21
+     },
+     "news": {
+      "items": 1192,
+      "labelled": 1192,
+      "sameClaim": 118,
+      "related": 428,
+      "irrelevant": 646,
+      "irrelevantShare": 0.542
+     }
+    },
+    "blindRemovedFactChecks": 91,
+    "blindRemovedNews": 16,
+    "extractionAmbiguous": 0
+   },
+   "reasons": {
+    "n": 271,
+    "withSources": 256,
+    "meanSourcesPerReason": 1.015
+   },
+   "performance": {
+    "totalMs": {
+     "median": 8317.5,
+     "p90": 9657.2,
+     "max": 11605
+    },
+    "retrievalMs": {
+     "median": 595.5,
+     "p90": 689.4000000000002
+    },
+    "extractionMs": {
+     "median": 1147.5,
+     "p90": 1415.8000000000002
+    },
+    "classificationMs": {
+     "median": 4777,
+     "p90": 5749.8
+    },
+    "promptTokens": {
+     "mean": 3006.192,
+     "p90": 3748.9
+    },
+    "completionTokens": {
+     "mean": 499.025,
+     "p90": 648.7
+    },
+    "costPerCheckUSD": {
+     "mean": 0.0007503437500000005,
+     "p90": 0.00092967
+    },
+    "costTotalUSD": 0.09004125000000006,
+    "model": [
+     "gpt-4o-mini-2024-07-18"
+    ],
+    "sourceErrors": {
+     "news": 7
+    }
+   },
+   "errors": 51
+  }
+ }
+}

@@ -1,0 +1,1624 @@
+{
+ "tag": "v110-test",
+ "claims": [
+  {
+   "id": "C023",
+   "condition": "full"
+  },
+  {
+   "id": "C027",
+   "condition": "full"
+  },
+  {
+   "id": "C093",
+   "condition": "full"
+  },
+  {
+   "id": "C006",
+   "condition": "full"
+  },
+  {
+   "id": "C021",
+   "condition": "full"
+  },
+  {
+   "id": "C097",
+   "condition": "full"
+  },
+  {
+   "id": "C002",
+   "condition": "full"
+  },
+  {
+   "id": "C036",
+   "condition": "full"
+  },
+  {
+   "id": "C016",
+   "condition": "full"
+  },
+  {
+   "id": "C003",
+   "condition": "full"
+  },
+  {
+   "id": "C083",
+   "condition": "full"
+  },
+  {
+   "id": "C054",
+   "condition": "full"
+  },
+  {
+   "id": "C103",
+   "condition": "full"
+  },
+  {
+   "id": "C066",
+   "condition": "full"
+  },
+  {
+   "id": "C060",
+   "condition": "full"
+  },
+  {
+   "id": "C078",
+   "condition": "blind"
+  },
+  {
+   "id": "C041",
+   "condition": "blind"
+  },
+  {
+   "id": "C037",
+   "condition": "blind"
+  },
+  {
+   "id": "C087",
+   "condition": "blind"
+  },
+  {
+   "id": "C032",
+   "condition": "blind"
+  },
+  {
+   "id": "C068",
+   "condition": "blind"
+  },
+  {
+   "id": "C082",
+   "condition": "blind"
+  },
+  {
+   "id": "C086",
+   "condition": "blind"
+  },
+  {
+   "id": "C073",
+   "condition": "blind"
+  },
+  {
+   "id": "C025",
+   "condition": "blind"
+  },
+  {
+   "id": "C112",
+   "condition": "blind"
+  },
+  {
+   "id": "C014",
+   "condition": "blind"
+  },
+  {
+   "id": "C033",
+   "condition": "blind"
+  },
+  {
+   "id": "C011",
+   "condition": "blind"
+  },
+  {
+   "id": "C058",
+   "condition": "blind"
+  }
+ ],
+ "relevance": [
+  {
+   "row_id": "R-C023-f-F1",
+   "claim_id": "C023",
+   "claim": "Abacate com Coca-cola é remédio caseiro para dores articulares.",
+   "evidence_id": "F1",
+   "evidence": "Checagem de Estadão (sem data) sobre a alegação: \"Abacate com Coca-cola é remédio caseiro para dores articulares.\" — classificação: Falso"
+  },
+  {
+   "row_id": "R-C023-f-N4",
+   "claim_id": "C023",
+   "claim": "Abacate com Coca-cola é remédio caseiro para dores articulares.",
+   "evidence_id": "N4",
+   "evidence": "Notícia de Estadão (Fri, 09 Feb 2024 08:00:00 GMT): \"Abacate com Coca-Cola não é remédio para dor nas juntas, ao contrário do que alega postagem - Estadão\""
+  },
+  {
+   "row_id": "R-C023-f-N7",
+   "claim_id": "C023",
+   "claim": "Abacate com Coca-cola é remédio caseiro para dores articulares.",
+   "evidence_id": "N7",
+   "evidence": "Notícia de Estadão (Mon, 18 Jan 2021 08:00:00 GMT): \"Falta oxigênio em Manaus por aumento da demanda, não por 'dívida' do governo do Amazonas - Estadão\""
+  },
+  {
+   "row_id": "R-C023-f-N6",
+   "claim_id": "C023",
+   "claim": "Abacate com Coca-cola é remédio caseiro para dores articulares.",
+   "evidence_id": "N6",
+   "evidence": "Notícia de Estadão (Wed, 03 May 2023 07:00:00 GMT): \"Vinagre não pode ser considerado remédio para tratar diabetes, ao contrário do que afirma vídeo - Estadão\""
+  },
+  {
+   "row_id": "R-C023-f-N3",
+   "claim_id": "C023",
+   "claim": "Abacate com Coca-cola é remédio caseiro para dores articulares.",
+   "evidence_id": "N3",
+   "evidence": "Notícia de Estadão (Wed, 10 Jul 2024 07:00:00 GMT): \"Carro apreendido pela Polícia Militar de SP com 30 kg de droga não era de ministro de Lula - Estadão\""
+  },
+  {
+   "row_id": "R-C027-f-N1",
+   "claim_id": "C027",
+   "claim": "Salada anticâncer curou câncer cerebral em estágio 4",
+   "evidence_id": "N1",
+   "evidence": "Notícia de Estadão (Fri, 01 Aug 2025 07:00:00 GMT): \"‘Salada anticâncer’ recomendada em vídeo não trata tumores em estágio 4 - Estadão\""
+  },
+  {
+   "row_id": "R-C027-f-F1",
+   "claim_id": "C027",
+   "claim": "Salada anticâncer curou câncer cerebral em estágio 4",
+   "evidence_id": "F1",
+   "evidence": "Checagem de Estadão (sem data) sobre a alegação: \"Salada anticâncer curou câncer cerebral em estágio 4\" — classificação: Enganoso"
+  },
+  {
+   "row_id": "R-C093-f-F1",
+   "claim_id": "C093",
+   "claim": "Ivermectina é cura e profilaxia para dengue",
+   "evidence_id": "F1",
+   "evidence": "Checagem de AFP Checamos (2024-02-19) sobre a alegação: \"A ivermectina é eficaz para o tratamento e prevenção da dengue\" — classificação: Falso"
+  },
+  {
+   "row_id": "R-C093-f-F3",
+   "claim_id": "C093",
+   "claim": "Ivermectina é cura e profilaxia para dengue",
+   "evidence_id": "F3",
+   "evidence": "Checagem de Estadão (sem data) sobre a alegação: \"Ivermectina é cura e profilaxia para dengue\" — classificação: Falso"
+  },
+  {
+   "row_id": "R-C093-f-N7",
+   "claim_id": "C093",
+   "claim": "Ivermectina é cura e profilaxia para dengue",
+   "evidence_id": "N7",
+   "evidence": "Notícia de Prefeitura Municipal de Granja (Thu, 25 Apr 2024 07:00:00 GMT): \"IVERMECTINA NÃO É EFICAZ NO COMBATE A DENGUE! - Prefeitura Municipal de Granja\""
+  },
+  {
+   "row_id": "R-C093-f-N9",
+   "claim_id": "C093",
+   "claim": "Ivermectina é cura e profilaxia para dengue",
+   "evidence_id": "N9",
+   "evidence": "Notícia de UNA-SUS (Wed, 13 Mar 2024 07:00:00 GMT): \"Há alguma evidência de que a ivermectina seja efetiva no tratamento da dengue? - Especial Arboviroses - Atualidades - UNA-SUS\""
+  },
+  {
+   "row_id": "R-C093-f-N5",
+   "claim_id": "C093",
+   "claim": "Ivermectina é cura e profilaxia para dengue",
+   "evidence_id": "N5",
+   "evidence": "Notícia de Aos Fatos (Mon, 24 Jun 2024 07:00:00 GMT): \"Como um surto de sarna em Santa Catarina gerou (ainda mais) desinformação sobre a ivermectina - Aos Fatos\""
+  },
+  {
+   "row_id": "R-C006-f-F1",
+   "claim_id": "C006",
+   "claim": "Vacina contra a covid-19 é experimento e riscos da vacinação infantil são maiores que os benefícios.",
+   "evidence_id": "F1",
+   "evidence": "Checagem de Estadão (sem data) sobre a alegação: \"Vacina contra a covid-19 é experimento e riscos da vacinação infantil são maiores que os benefícios.\" — classificação: Enganoso"
+  },
+  {
+   "row_id": "R-C006-f-F4",
+   "claim_id": "C006",
+   "claim": "Vacina contra a covid-19 é experimento e riscos da vacinação infantil são maiores que os benefícios.",
+   "evidence_id": "F4",
+   "evidence": "Checagem de UOL Notícias (sem data) sobre a alegação: \"Anvisa reconhece que vacinas contra covid são perigosas para crianças\" — classificação: Falso"
+  },
+  {
+   "row_id": "R-C006-f-F3",
+   "claim_id": "C006",
+   "claim": "Vacina contra a covid-19 é experimento e riscos da vacinação infantil são maiores que os benefícios.",
+   "evidence_id": "F3",
+   "evidence": "Checagem de Estadão (sem data) sobre a alegação: \"Dados dos Estados Unidos mostram que crianças imunizadas de 5 a 18 anos morrem a uma taxa 5,7 vezes maior que as não vacinadas.\" — classificação: Enganoso"
+  },
+  {
+   "row_id": "R-C006-f-N1",
+   "claim_id": "C006",
+   "claim": "Vacina contra a covid-19 é experimento e riscos da vacinação infantil são maiores que os benefícios.",
+   "evidence_id": "N1",
+   "evidence": "Notícia de Governo Federal (Fri, 11 Dec 2026 13:59:00 GMT): \"Covid-19: Ministério da Saúde mantém alerta para aumento de casos da doença, reforça medidas de prevenção e a vacinação dos grupos recomendados - Governo Federal\""
+  },
+  {
+   "row_id": "R-C006-f-N7",
+   "claim_id": "C006",
+   "claim": "Vacina contra a covid-19 é experimento e riscos da vacinação infantil são maiores que os benefícios.",
+   "evidence_id": "N7",
+   "evidence": "Notícia de CNN Brasil (Fri, 14 Aug 2026 07:00:00 GMT): \"Falsas alegações sobre abortos associados à vacina contra Covid se espalham - CNN Brasil\""
+  },
+  {
+   "row_id": "R-C097-f-F1",
+   "claim_id": "C097",
+   "claim": "Pfizer admite crime mundial: vacinas são falsas pois uma dirigente da empresa confessou que não foram feitos testes sobre transmissão",
+   "evidence_id": "F1",
+   "evidence": "Checagem de Observador (2022-10-24) sobre a alegação: \"\"Ontem, a presidente de mercados internacionais desenvolvidos da Pfizer, Janine Small, admitiu que a sua vacina nunca havia sido testada antes do seu lançamento sobre a capacidade de impedir a transmissão do Covid.\"\" — classificação: Errado"
+  },
+  {
+   "row_id": "R-C097-f-N6",
+   "claim_id": "C097",
+   "claim": "Pfizer admite crime mundial: vacinas são falsas pois uma dirigente da empresa confessou que não foram feitos testes sobre transmissão",
+   "evidence_id": "N6",
+   "evidence": "Notícia de Agência Lupa (Tue, 12 Mar 2024 07:00:00 GMT): \"É falso que vacinas da Covid-19 não passaram por testes e são terapia gênica - Agência Lupa\""
+  },
+  {
+   "row_id": "R-C097-f-N7",
+   "claim_id": "C097",
+   "claim": "Pfizer admite crime mundial: vacinas são falsas pois uma dirigente da empresa confessou que não foram feitos testes sobre transmissão",
+   "evidence_id": "N7",
+   "evidence": "Notícia de Estadão (Mon, 18 Dec 2023 08:00:00 GMT): \"Proteína spike é eliminada do corpo após vacinação, ao contrário do que diz médico em post - Estadão\""
+  },
+  {
+   "row_id": "R-C097-f-N1",
+   "claim_id": "C097",
+   "claim": "Pfizer admite crime mundial: vacinas são falsas pois uma dirigente da empresa confessou que não foram feitos testes sobre transmissão",
+   "evidence_id": "N1",
+   "evidence": "Notícia de Gazeta do Paraná (Tue, 11 Aug 2026 07:00:00 GMT): \"Ricardo Arruda faz série de afirmações falsas sobre vacina na Alep; imunidade parlamentar limita eventual punição - Gazeta do Paraná\""
+  },
+  {
+   "row_id": "R-C097-f-N4",
+   "claim_id": "C097",
+   "claim": "Pfizer admite crime mundial: vacinas são falsas pois uma dirigente da empresa confessou que não foram feitos testes sobre transmissão",
+   "evidence_id": "N4",
+   "evidence": "Notícia de www.gov.br (Fri, 11 Apr 2025 07:00:00 GMT): \"Eventos adversos da vacina da Pfizer contra covid-19 — Ministério da Saúde - www.gov.br\""
+  },
+  {
+   "row_id": "R-C002-f-F1",
+   "claim_id": "C002",
+   "claim": "Governo de São Paulo negou o envio de vacinas contra a Covid-19 a Bauru.",
+   "evidence_id": "F1",
+   "evidence": "Checagem de Aos Fatos (2021-01-29) sobre a alegação: \"Governo de São Paulo negou o envio de vacinas contra a Covid-19 a Bauru.\" — classificação: falso"
+  },
+  {
+   "row_id": "R-C002-f-N11",
+   "claim_id": "C002",
+   "claim": "Governo de São Paulo negou o envio de vacinas contra a Covid-19 a Bauru.",
+   "evidence_id": "N11",
+   "evidence": "Notícia de agenciasp.sp.gov.br (Thu, 17 Dec 2026 18:44:46 GMT): \"Agenda Viva SP reúne exposições, música e experiências culturais nesta semana - agenciasp.sp.gov.br\""
+  },
+  {
+   "row_id": "R-C002-f-N10",
+   "claim_id": "C002",
+   "claim": "Governo de São Paulo negou o envio de vacinas contra a Covid-19 a Bauru.",
+   "evidence_id": "N10",
+   "evidence": "Notícia de agenciasp.sp.gov.br (Thu, 17 Dec 2026 18:54:12 GMT): \"Governo de SP inaugura Espaço Prevenir de Itu, a 22ª unidade da rede no estado - agenciasp.sp.gov.br\""
+  },
+  {
+   "row_id": "R-C002-f-N2",
+   "claim_id": "C002",
+   "claim": "Governo de São Paulo negou o envio de vacinas contra a Covid-19 a Bauru.",
+   "evidence_id": "N2",
+   "evidence": "Notícia de agenciasp.sp.gov.br (Thu, 17 Dec 2026 22:00:51 GMT): \"Previsão do tempo para sexta-feira (18), em SP: tempo instável - agenciasp.sp.gov.br\""
+  },
+  {
+   "row_id": "R-C002-f-N8",
+   "claim_id": "C002",
+   "claim": "Governo de São Paulo negou o envio de vacinas contra a Covid-19 a Bauru.",
+   "evidence_id": "N8",
+   "evidence": "Notícia de SBT News (Thu, 17 Dec 2026 19:01:34 GMT): \"Fora do Lula 4, Tebet tem Prefeitura de São Paulo no radar para 2028 - SBT News\""
+  },
+  {
+   "row_id": "R-C036-f-N3",
+   "claim_id": "C036",
+   "claim": "Estudo alemão mostrou que vacina da Pfizer altera o DNA humano",
+   "evidence_id": "N3",
+   "evidence": "Notícia de Estadão (Fri, 30 Aug 2024 07:00:00 GMT): \"Estudo alemão com crianças não mostra que vacina altera DNA humano, nem que causa danos à imunidade - Estadão\""
+  },
+  {
+   "row_id": "R-C036-f-F1",
+   "claim_id": "C036",
+   "claim": "Estudo alemão mostrou que vacina da Pfizer altera o DNA humano",
+   "evidence_id": "F1",
+   "evidence": "Checagem de Estadão (sem data) sobre a alegação: \"Estudo alemão mostrou que vacina da Pfizer altera o DNA humano\" — classificação: Enganoso"
+  },
+  {
+   "row_id": "R-C036-f-N8",
+   "claim_id": "C036",
+   "claim": "Estudo alemão mostrou que vacina da Pfizer altera o DNA humano",
+   "evidence_id": "N8",
+   "evidence": "Notícia de Valor Econômico (Fri, 14 Jan 2022 08:00:00 GMT): \"Vacina Pfizer infantil: Confira as reações mais comuns - Valor Econômico\""
+  },
+  {
+   "row_id": "R-C036-f-N6",
+   "claim_id": "C036",
+   "claim": "Estudo alemão mostrou que vacina da Pfizer altera o DNA humano",
+   "evidence_id": "N6",
+   "evidence": "Notícia de DW.com (Wed, 16 Feb 2022 08:00:00 GMT): \"A pandemia está enriquecendo a indústria farmacêutica? - DW.com\""
+  },
+  {
+   "row_id": "R-C036-f-N12",
+   "claim_id": "C036",
+   "claim": "Estudo alemão mostrou que vacina da Pfizer altera o DNA humano",
+   "evidence_id": "N12",
+   "evidence": "Notícia de MMO Notícias (Fri, 02 Jul 2021 07:00:00 GMT): \"Vacina alemã CureVac regista eficácia global abaixo do recomendado pela OMS - MMO Notícias\""
+  },
+  {
+   "row_id": "R-C016-f-F1",
+   "claim_id": "C016",
+   "claim": "Estudo mostra que vacina Pfizer provocará epidemias de doenças cardiovasculares, autoimunes e câncer.",
+   "evidence_id": "F1",
+   "evidence": "Checagem de Folha - UOL (2023-10-13) sobre a alegação: \"Em um vídeo, médico afirma, citando um estudo, que vacinas vão causar, no futuro, “epidemia de doença cardiovascular, epidemia de doença autoimune, epidemia de câncer, e isso se daqui a uma ou duas gerações a gente não tiver uma epidemia de infertilidade junto, entre outras coisas” ao mudar o código\" — classificação: Falso"
+  },
+  {
+   "row_id": "R-C016-f-F2",
+   "claim_id": "C016",
+   "claim": "Estudo mostra que vacina Pfizer provocará epidemias de doenças cardiovasculares, autoimunes e câncer.",
+   "evidence_id": "F2",
+   "evidence": "Checagem de Projeto Comprova (2023-10-11) sobre a alegação: \"Estudo mostra que vacina Pfizer provocará epidemias de doenças cardiovasculares, autoimunes e câncer.\" — classificação: Falso: A pesquisa em questão mediu o efeito da vacina em condições experimentais. Outros estudos atestam que não há a inoculação do DNA pela vacina."
+  },
+  {
+   "row_id": "R-C016-f-N7",
+   "claim_id": "C016",
+   "claim": "Estudo mostra que vacina Pfizer provocará epidemias de doenças cardiovasculares, autoimunes e câncer.",
+   "evidence_id": "N7",
+   "evidence": "Notícia de Estadão (Tue, 08 Apr 2025 07:00:00 GMT): \"Como a desinformação sobre vacinas distorce dados e compromete a confiança pública - Estadão\""
+  },
+  {
+   "row_id": "R-C016-f-N10",
+   "claim_id": "C016",
+   "claim": "Estudo mostra que vacina Pfizer provocará epidemias de doenças cardiovasculares, autoimunes e câncer.",
+   "evidence_id": "N10",
+   "evidence": "Notícia de www.gov.br (Wed, 19 Feb 2025 08:00:00 GMT): \"Fake news sobre vacinas: entenda os perigos da desinformação — Ministério da Saúde - www.gov.br\""
+  },
+  {
+   "row_id": "R-C016-f-N12",
+   "claim_id": "C016",
+   "claim": "Estudo mostra que vacina Pfizer provocará epidemias de doenças cardiovasculares, autoimunes e câncer.",
+   "evidence_id": "N12",
+   "evidence": "Notícia de CNN Brasil (Mon, 11 Mar 2024 07:00:00 GMT): \"Covid: 4 coisas que aprendemos após 4 anos do início da pandemia - CNN Brasil\""
+  },
+  {
+   "row_id": "R-C003-f-N10",
+   "claim_id": "C003",
+   "claim": "Flávio Dino defendeu cloroquina em entrevista no dia 02/03/2023",
+   "evidence_id": "N10",
+   "evidence": "Notícia de G1 (Mon, 06 Mar 2023 08:00:00 GMT): \"É #FAKE que vídeo mostre Flávio Dino como ministro defendendo uso da cloroquina em 2023 - G1\""
+  },
+  {
+   "row_id": "R-C003-f-N8",
+   "claim_id": "C003",
+   "claim": "Flávio Dino defendeu cloroquina em entrevista no dia 02/03/2023",
+   "evidence_id": "N8",
+   "evidence": "Notícia de Estadão (Fri, 10 Mar 2023 08:00:00 GMT): \"Governo não indica cloroquina contra covid; entrevista de 2020 com Flávio Dino circula sem contexto - Estadão\""
+  },
+  {
+   "row_id": "R-C003-f-N11",
+   "claim_id": "C003",
+   "claim": "Flávio Dino defendeu cloroquina em entrevista no dia 02/03/2023",
+   "evidence_id": "N11",
+   "evidence": "Notícia de UOL Notícias (Mon, 06 Mar 2023 08:00:00 GMT): \"É antigo vídeo em que Flávio Dino diz que médicos podem receitar cloroquina - UOL Notícias\""
+  },
+  {
+   "row_id": "R-C003-f-N9",
+   "claim_id": "C003",
+   "claim": "Flávio Dino defendeu cloroquina em entrevista no dia 02/03/2023",
+   "evidence_id": "N9",
+   "evidence": "Notícia de AFP Checamos (Tue, 07 Mar 2023 08:00:00 GMT): \"Flávio Dino não disse que cloroquina pode ser receitada em 2023; vídeo viral é de maio de 2020 - AFP Checamos\""
+  },
+  {
+   "row_id": "R-C003-f-N2",
+   "claim_id": "C003",
+   "claim": "Flávio Dino defendeu cloroquina em entrevista no dia 02/03/2023",
+   "evidence_id": "N2",
+   "evidence": "Notícia de CartaCapital (Thu, 11 Sep 2025 07:00:00 GMT): \"Gustavo Freire Barbosa: A cloroquina jurídica do ministro Fux - CartaCapital\""
+  },
+  {
+   "row_id": "R-C083-f-N1",
+   "claim_id": "C083",
+   "claim": "Fertilidade de mulheres vacinadas contra a covid-19 caiu 33%, segundo estudo da Tchecoslováquia",
+   "evidence_id": "N1",
+   "evidence": "Notícia de Rede D'Or (Tue, 06 Oct 2026 07:00:00 GMT): \"Covid-19 pode afetar fertilidade de homens e mulheres, enquanto as vacinas não determinam o mesmo risco - Rede D'Or\""
+  },
+  {
+   "row_id": "R-C083-f-F1",
+   "claim_id": "C083",
+   "claim": "Fertilidade de mulheres vacinadas contra a covid-19 caiu 33%, segundo estudo da Tchecoslováquia",
+   "evidence_id": "F1",
+   "evidence": "Checagem de Estadão (sem data) sobre a alegação: \"Fertilidade de mulheres vacinadas contra a covid-19 caiu 33%, segundo estudo da Tchecoslováquia\" — classificação: Falso"
+  },
+  {
+   "row_id": "R-C083-f-N6",
+   "claim_id": "C083",
+   "claim": "Fertilidade de mulheres vacinadas contra a covid-19 caiu 33%, segundo estudo da Tchecoslováquia",
+   "evidence_id": "N6",
+   "evidence": "Notícia de Agência Brasil (Tue, 30 Sep 2025 07:00:00 GMT): \"Vacina contra a covid-19 protege gestantes de complicações - Agência Brasil\""
+  },
+  {
+   "row_id": "R-C083-f-N7",
+   "claim_id": "C083",
+   "claim": "Fertilidade de mulheres vacinadas contra a covid-19 caiu 33%, segundo estudo da Tchecoslováquia",
+   "evidence_id": "N7",
+   "evidence": "Notícia de Estadão (Wed, 14 May 2025 07:00:00 GMT): \"Estudos mostram que vacinação contra covid não causa nenhuma alteração na fertilidade de mulheres - Estadão\""
+  },
+  {
+   "row_id": "R-C083-f-N11",
+   "claim_id": "C083",
+   "claim": "Fertilidade de mulheres vacinadas contra a covid-19 caiu 33%, segundo estudo da Tchecoslováquia",
+   "evidence_id": "N11",
+   "evidence": "Notícia de Agência Brasil (Wed, 06 Mar 2024 08:00:00 GMT): \"Covid-19: vacinação durante a gravidez beneficia bebê, diz estudo - Agência Brasil\""
+  },
+  {
+   "row_id": "R-C054-f-N9",
+   "claim_id": "C054",
+   "claim": "Revista Lancet “maquiou números” para manter a falsa narrativa de que vacinar crianças é mais seguro que deixá-las pegar covid-19.",
+   "evidence_id": "N9",
+   "evidence": "Notícia de Estadão (Wed, 26 Nov 2025 08:00:00 GMT): \"Estudo citado em post não ‘maquiou números’; vacinação infantil contra covid segue sendo segura - Estadão\""
+  },
+  {
+   "row_id": "R-C054-f-N10",
+   "claim_id": "C054",
+   "claim": "Revista Lancet “maquiou números” para manter a falsa narrativa de que vacinar crianças é mais seguro que deixá-las pegar covid-19.",
+   "evidence_id": "N10",
+   "evidence": "Notícia de Metrópoles (Wed, 05 Nov 2025 08:00:00 GMT): \"Covid: vacinas causam menos risco de miocardite que vírus, diz estudo - Metrópoles\""
+  },
+  {
+   "row_id": "R-C054-f-F1",
+   "claim_id": "C054",
+   "claim": "Revista Lancet “maquiou números” para manter a falsa narrativa de que vacinar crianças é mais seguro que deixá-las pegar covid-19.",
+   "evidence_id": "F1",
+   "evidence": "Checagem de Estadão (sem data) sobre a alegação: \"Revista Lancet “maquiou números” para manter a falsa narrativa de que vacinar crianças é mais seguro que deixá-las pegar covid-19.\" — classificação: Enganoso"
+  },
+  {
+   "row_id": "R-C054-f-N8",
+   "claim_id": "C054",
+   "claim": "Revista Lancet “maquiou números” para manter a falsa narrativa de que vacinar crianças é mais seguro que deixá-las pegar covid-19.",
+   "evidence_id": "N8",
+   "evidence": "Notícia de Senado Federal (Wed, 03 Dec 2025 08:00:00 GMT): \"Zenaide destaca importância da vacinação de gestantes contra vírus da bronqueolite - Senado Federal\""
+  },
+  {
+   "row_id": "R-C054-f-N6",
+   "claim_id": "C054",
+   "claim": "Revista Lancet “maquiou números” para manter a falsa narrativa de que vacinar crianças é mais seguro que deixá-las pegar covid-19.",
+   "evidence_id": "N6",
+   "evidence": "Notícia de agenciasp.sp.gov.br (Mon, 23 Mar 2026 07:00:00 GMT): \"Vacina contra o HPV: entenda por que a dose única é eficaz e pode ajudar a eliminar o câncer do colo do útero - agenciasp.sp.gov.br\""
+  },
+  {
+   "row_id": "R-C103-f-F1",
+   "claim_id": "C103",
+   "claim": "Vacina da gripe aumenta o risco de adoecer",
+   "evidence_id": "F1",
+   "evidence": "Checagem de Projeto Comprova (2025-07-25) sobre a alegação: \"Vacina da gripe aumenta o risco de adoecer\" — classificação: Falso"
+  },
+  {
+   "row_id": "R-C103-f-F3",
+   "claim_id": "C103",
+   "claim": "Vacina da gripe aumenta o risco de adoecer",
+   "evidence_id": "F3",
+   "evidence": "Checagem de Estadão (sem data) sobre a alegação: \"Estudo revela que vacina de gripe aumenta risco de adoecer\" — classificação: Enganoso"
+  },
+  {
+   "row_id": "R-C103-f-N12",
+   "claim_id": "C103",
+   "claim": "Vacina da gripe aumenta o risco de adoecer",
+   "evidence_id": "N12",
+   "evidence": "Notícia de NiT New in Town (Tue, 13 Oct 2026 07:00:00 GMT): \"Afinal, quais são as vantagens e os riscos da vacina da gripe nos miúdos? - NiT New in Town\""
+  },
+  {
+   "row_id": "R-C103-f-N1",
+   "claim_id": "C103",
+   "claim": "Vacina da gripe aumenta o risco de adoecer",
+   "evidence_id": "N1",
+   "evidence": "Notícia de SIC Notícias (Wed, 02 Dec 2026 08:00:00 GMT): \"Ao fim de dois meses de espera, farmácias vão receber stock de vacinas contra a gripe - SIC Notícias\""
+  },
+  {
+   "row_id": "R-C103-f-N3",
+   "claim_id": "C103",
+   "claim": "Vacina da gripe aumenta o risco de adoecer",
+   "evidence_id": "N3",
+   "evidence": "Notícia de O Cafezinho (Tue, 17 Nov 2026 08:00:00 GMT): \"Estudo liga vacina da gripe reforçada a risco até 22% menor de Alzheimer - O Cafezinho\""
+  },
+  {
+   "row_id": "R-C066-f-F1",
+   "claim_id": "C066",
+   "claim": "Três pessoas ligadas à cura do câncer morreram misteriosamente",
+   "evidence_id": "F1",
+   "evidence": "Checagem de Estadão (sem data) sobre a alegação: \"Três pessoas ligadas à cura do câncer morreram misteriosamente\" — classificação: Enganoso"
+  },
+  {
+   "row_id": "R-C066-f-N7",
+   "claim_id": "C066",
+   "claim": "Três pessoas ligadas à cura do câncer morreram misteriosamente",
+   "evidence_id": "N7",
+   "evidence": "Notícia de Exame (Mon, 19 Oct 2026 07:00:00 GMT): \"Câncer de intestino pode ser silencioso; entenda a doença que causou a morte de Lua Blanco - Exame\""
+  },
+  {
+   "row_id": "R-C066-f-N11",
+   "claim_id": "C066",
+   "claim": "Três pessoas ligadas à cura do câncer morreram misteriosamente",
+   "evidence_id": "N11",
+   "evidence": "Notícia de Portal Leo Dias (Sun, 11 Oct 2026 07:00:00 GMT): \"Simony relembra morte de tia que enfrentou câncer ao seu lado: “Fazendo tratamento juntas” - Portal Leo Dias\""
+  },
+  {
+   "row_id": "R-C066-f-N12",
+   "claim_id": "C066",
+   "claim": "Três pessoas ligadas à cura do câncer morreram misteriosamente",
+   "evidence_id": "N12",
+   "evidence": "Notícia de Zatum (Fri, 25 Sep 2026 07:00:00 GMT): \"Morte de jovem por câncer raro vira alerta em Mogi Guaçu para prevenção e tratamento - Zatum\""
+  },
+  {
+   "row_id": "R-C066-f-N5",
+   "claim_id": "C066",
+   "claim": "Três pessoas ligadas à cura do câncer morreram misteriosamente",
+   "evidence_id": "N5",
+   "evidence": "Notícia de Folha de S.Paulo (Wed, 28 Oct 2026 07:00:00 GMT): \"Tratamento completo contra câncer de mama poderia evitar 33% das mortes ante atual protocolo do SUS, diz estudo - Folha de S.Paulo\""
+  },
+  {
+   "row_id": "R-C060-f-N5",
+   "claim_id": "C060",
+   "claim": "Vinagre de álcool ajuda no combate à dengue",
+   "evidence_id": "N5",
+   "evidence": "Notícia de Aos Fatos (Tue, 27 Feb 2024 08:00:00 GMT): \"Não há evidências de que o vinagre de álcool extermina o mosquito da dengue - Aos Fatos\""
+  },
+  {
+   "row_id": "R-C060-f-F1",
+   "claim_id": "C060",
+   "claim": "Vinagre de álcool ajuda no combate à dengue",
+   "evidence_id": "F1",
+   "evidence": "Checagem de AFP Checamos (2024-02-19) sobre a alegação: \"O vinagre de álcool pode inutilizar o mosquito da dengue\" — classificação: Falso"
+  },
+  {
+   "row_id": "R-C060-f-F5",
+   "claim_id": "C060",
+   "claim": "Vinagre de álcool ajuda no combate à dengue",
+   "evidence_id": "F5",
+   "evidence": "Checagem de Projeto Comprova (2024-02-16) sobre a alegação: \"Vinagre mata mosquitos da dengue\" — classificação: É falso que distribuir recipientes com vinagre de álcool no chão dos domicílios seja um método recomendado contra o Aedes aegypti."
+  },
+  {
+   "row_id": "R-C060-f-F2",
+   "claim_id": "C060",
+   "claim": "Vinagre de álcool ajuda no combate à dengue",
+   "evidence_id": "F2",
+   "evidence": "Checagem de Aos Fatos (2024-02-27) sobre a alegação: \"Vinagre de álcool extermina o mosquito da dengue\" — classificação: falso"
+  },
+  {
+   "row_id": "R-C060-f-N11",
+   "claim_id": "C060",
+   "claim": "Vinagre de álcool ajuda no combate à dengue",
+   "evidence_id": "N11",
+   "evidence": "Notícia de Agência Lupa (Mon, 19 Feb 2024 08:00:00 GMT): \"Dengue: Confira o que já checamos sobre falsas receitas milagrosas, remédios e vacina - Agência Lupa\""
+  },
+  {
+   "row_id": "R-C041-b-N8",
+   "claim_id": "C041",
+   "claim": "Parabéns Rui Costa por não ter vacinado suas filhas contra a covid-19. Vacinas podem impedir mulheres de ter filhos e a vacina da criança vem no peito da mãe.",
+   "evidence_id": "N8",
+   "evidence": "Notícia de Estadão (Thu, 24 Mar 2022 07:00:00 GMT): \"É montagem vídeo em que governador da Bahia é acusado de hipocrisia em relação à vacina infantil - Estadão\""
+  },
+  {
+   "row_id": "R-C041-b-N11",
+   "claim_id": "C041",
+   "claim": "Parabéns Rui Costa por não ter vacinado suas filhas contra a covid-19. Vacinas podem impedir mulheres de ter filhos e a vacina da criança vem no peito da mãe.",
+   "evidence_id": "N11",
+   "evidence": "Notícia de O GLOBO (Sun, 06 Feb 2022 08:00:00 GMT): \"Prefeito de Salvador diz que dois de seus filhos não foram vacinados - O GLOBO\""
+  },
+  {
+   "row_id": "R-C041-b-N9",
+   "claim_id": "C041",
+   "claim": "Parabéns Rui Costa por não ter vacinado suas filhas contra a covid-19. Vacinas podem impedir mulheres de ter filhos e a vacina da criança vem no peito da mãe.",
+   "evidence_id": "N9",
+   "evidence": "Notícia de Agência Lupa (Tue, 15 Feb 2022 08:00:00 GMT): \"É montagem vídeo em que repórter confronta governador Rui Costa sobre vacinação de suas filhas - Agência Lupa\""
+  },
+  {
+   "row_id": "R-C041-b-N12",
+   "claim_id": "C041",
+   "claim": "Parabéns Rui Costa por não ter vacinado suas filhas contra a covid-19. Vacinas podem impedir mulheres de ter filhos e a vacina da criança vem no peito da mãe.",
+   "evidence_id": "N12",
+   "evidence": "Notícia de Anota Bahia (Fri, 04 Feb 2022 08:00:00 GMT): \"Bruno Reis e Rui Costa justificam a não vacinação de filhos - Anota Bahia\""
+  },
+  {
+   "row_id": "R-C041-b-N2",
+   "claim_id": "C041",
+   "claim": "Parabéns Rui Costa por não ter vacinado suas filhas contra a covid-19. Vacinas podem impedir mulheres de ter filhos e a vacina da criança vem no peito da mãe.",
+   "evidence_id": "N2",
+   "evidence": "Notícia de Por dentro do RN (Tue, 03 Feb 2026 08:00:00 GMT): \"Covid-19 - Por dentro do RN\""
+  },
+  {
+   "row_id": "R-C037-b-N3",
+   "claim_id": "C037",
+   "claim": "Nísia Trindade revogou portarias que impediriam a doação de órgãos com HIV",
+   "evidence_id": "N3",
+   "evidence": "Notícia de Folha de S.Paulo (Tue, 25 Feb 2025 08:00:00 GMT): \"Justiça começa julgar caso dos órgãos infectados com HIV no Rio - Folha de S.Paulo\""
+  },
+  {
+   "row_id": "R-C037-b-N10",
+   "claim_id": "C037",
+   "claim": "Nísia Trindade revogou portarias que impediriam a doação de órgãos com HIV",
+   "evidence_id": "N10",
+   "evidence": "Notícia de Agência Brasil (Wed, 16 Oct 2024 07:00:00 GMT): \"Polícia Federal abre inquérito para apurar transplantes com HIV no Rio - Agência Brasil\""
+  },
+  {
+   "row_id": "R-C037-b-N11",
+   "claim_id": "C037",
+   "claim": "Nísia Trindade revogou portarias que impediriam a doação de órgãos com HIV",
+   "evidence_id": "N11",
+   "evidence": "Notícia de G1 (Wed, 16 Oct 2024 07:00:00 GMT): \"É #FAKE que revogação de duas portarias do governo Bolsonaro afetou segurança de transplantes - G1\""
+  },
+  {
+   "row_id": "R-C037-b-N6",
+   "claim_id": "C037",
+   "claim": "Nísia Trindade revogou portarias que impediriam a doação de órgãos com HIV",
+   "evidence_id": "N6",
+   "evidence": "Notícia de Intercept Brasil (Thu, 24 Oct 2024 07:00:00 GMT): \"Parem de culpar o SUS: contaminação por HIV em transplantes é consequência da privatização - Intercept Brasil\""
+  },
+  {
+   "row_id": "R-C037-b-N7",
+   "claim_id": "C037",
+   "claim": "Nísia Trindade revogou portarias que impediriam a doação de órgãos com HIV",
+   "evidence_id": "N7",
+   "evidence": "Notícia de Folha de S.Paulo (Tue, 22 Oct 2024 07:00:00 GMT): \"Diretora exonerada da Fundação Saúde é irmã do deputado Doutor Luizinho - Folha de S.Paulo\""
+  },
+  {
+   "row_id": "R-C087-b-N5",
+   "claim_id": "C087",
+   "claim": "Hospital no Piauí cura pessoas da covid-19 e esvazia UTIs com uso de cloroquina",
+   "evidence_id": "N5",
+   "evidence": "Notícia de revista piauí (Tue, 07 Dec 2021 08:00:00 GMT): \"NO RASTRO DAS MORTES DO KIT COVID - revista piauí\""
+  },
+  {
+   "row_id": "R-C087-b-N6",
+   "claim_id": "C087",
+   "claim": "Hospital no Piauí cura pessoas da covid-19 e esvazia UTIs com uso de cloroquina",
+   "evidence_id": "N6",
+   "evidence": "Notícia de revista piauí (Thu, 30 Sep 2021 07:00:00 GMT): \"A CHANTAGEM DA CLOROQUINA - revista piauí\""
+  },
+  {
+   "row_id": "R-C087-b-N2",
+   "claim_id": "C087",
+   "claim": "Hospital no Piauí cura pessoas da covid-19 e esvazia UTIs com uso de cloroquina",
+   "evidence_id": "N2",
+   "evidence": "Notícia de Congresso em Foco (Sun, 16 Feb 2025 15:02:55 GMT): \"Ala do MP quer abastecer SUS de cloroquina, droga descartada pela OMS - Congresso em Foco\""
+  },
+  {
+   "row_id": "R-C087-b-N3",
+   "claim_id": "C087",
+   "claim": "Hospital no Piauí cura pessoas da covid-19 e esvazia UTIs com uso de cloroquina",
+   "evidence_id": "N3",
+   "evidence": "Notícia de VipSocial (Sun, 02 Jul 2023 05:31:00 GMT): \"Idoso de 87 anos vence o novo coronavírus e recebe alta de hospital - VipSocial\""
+  },
+  {
+   "row_id": "R-C087-b-N7",
+   "claim_id": "C087",
+   "claim": "Hospital no Piauí cura pessoas da covid-19 e esvazia UTIs com uso de cloroquina",
+   "evidence_id": "N7",
+   "evidence": "Notícia de Nexo Jornal (Sun, 26 Sep 2021 07:00:00 GMT): \"O que ainda falta esclarecer nas suspeitas contra a Prevent Senior - Nexo Jornal\""
+  },
+  {
+   "row_id": "R-C032-b-N12",
+   "claim_id": "C032",
+   "claim": "Vacinados estão contraindo câncer e se tornando inférteis",
+   "evidence_id": "N12",
+   "evidence": "Notícia de Estadão (Sun, 12 May 2024 07:00:00 GMT): \"É falso que vacina contra HPV cause esterilidade e menopausa precoce - Estadão\""
+  },
+  {
+   "row_id": "R-C032-b-N11",
+   "claim_id": "C032",
+   "claim": "Vacinados estão contraindo câncer e se tornando inférteis",
+   "evidence_id": "N11",
+   "evidence": "Notícia de Agência Lupa (Tue, 02 Jul 2024 07:00:00 GMT): \"Câncer e infertilidade: vacina contra HPV completa 10 anos no SUS e fakes ainda são um desafio - Agência Lupa\""
+  },
+  {
+   "row_id": "R-C032-b-N3",
+   "claim_id": "C032",
+   "claim": "Vacinados estão contraindo câncer e se tornando inférteis",
+   "evidence_id": "N3",
+   "evidence": "Notícia de agenciasp.sp.gov.br (Sun, 30 Nov 2025 08:00:00 GMT): \"Butantan desmente 10 mitos sobre a vacina do HPV - agenciasp.sp.gov.br\""
+  },
+  {
+   "row_id": "R-C032-b-N8",
+   "claim_id": "C032",
+   "claim": "Vacinados estão contraindo câncer e se tornando inférteis",
+   "evidence_id": "N8",
+   "evidence": "Notícia de Afya | Home (Fri, 31 Oct 2025 07:00:00 GMT): \"Anvisa proíbe substâncias usadas em esmaltes por risco de câncer e infertilidade - Afya | Home\""
+  },
+  {
+   "row_id": "R-C032-b-N7",
+   "claim_id": "C032",
+   "claim": "Vacinados estão contraindo câncer e se tornando inférteis",
+   "evidence_id": "N7",
+   "evidence": "Notícia de UOL Notícias (Sat, 01 Nov 2025 07:00:00 GMT): \"Anvisa proibiu: quais os riscos das substâncias usadas em unhas de gel? - UOL Notícias\""
+  },
+  {
+   "row_id": "R-C068-b-N10",
+   "claim_id": "C068",
+   "claim": "Bolsonaro tinha razão sobre origem do vírus da covid-19.",
+   "evidence_id": "N10",
+   "evidence": "Notícia de Estadão (Thu, 06 Aug 2026 07:00:00 GMT): \"Médicos antivacina e apoiadores de Bolsonaro voltam a turbinar desinformação sobre covid - Estadão\""
+  },
+  {
+   "row_id": "R-C068-b-N9",
+   "claim_id": "C068",
+   "claim": "Bolsonaro tinha razão sobre origem do vírus da covid-19.",
+   "evidence_id": "N9",
+   "evidence": "Notícia de Coletivo Bereia (Fri, 07 Aug 2026 07:00:00 GMT): \"Eleições 2026: Políticos religiosos e apoiadores retomam mentiras sobre covid-19 e vacinas em tempos de campanha eleitoral - Coletivo Bereia\""
+  },
+  {
+   "row_id": "R-C068-b-N12",
+   "claim_id": "C068",
+   "claim": "Bolsonaro tinha razão sobre origem do vírus da covid-19.",
+   "evidence_id": "N12",
+   "evidence": "Notícia de BBC (Wed, 05 Aug 2026 07:00:00 GMT): \"Covid: Por que Nikolas Ferreira e outros bolsonaristas voltaram a explorar desinformação sobre a pandemia às vésperas da eleição - BBC\""
+  },
+  {
+   "row_id": "R-C068-b-N8",
+   "claim_id": "C068",
+   "claim": "Bolsonaro tinha razão sobre origem do vírus da covid-19.",
+   "evidence_id": "N8",
+   "evidence": "Notícia de BBC (Thu, 13 Aug 2026 07:00:00 GMT): \"Como nova onda de ataques às vacinas gerou efeito reverso nas redes sociais, segundo levantamento - BBC\""
+  },
+  {
+   "row_id": "R-C068-b-N7",
+   "claim_id": "C068",
+   "claim": "Bolsonaro tinha razão sobre origem do vírus da covid-19.",
+   "evidence_id": "N7",
+   "evidence": "Notícia de Estadão (Wed, 07 Oct 2026 07:00:00 GMT): \"Fachin dá 5 dias para PGR revisar pedido de arquivamento do caso de Bolsonaro na pandemia - Estadão\""
+  },
+  {
+   "row_id": "R-C082-b-F2",
+   "claim_id": "C082",
+   "claim": "AGORA! Trump visita Bolsonaro no hospital e levanta suspeitas sobre operação de inteligência global!",
+   "evidence_id": "F2",
+   "evidence": "Checagem de Estadão (sem data) sobre a alegação: \"Trump visitou Bolsonaro no hospital em Brasília\" — classificação: Falso"
+  },
+  {
+   "row_id": "R-C082-b-F1",
+   "claim_id": "C082",
+   "claim": "AGORA! Trump visita Bolsonaro no hospital e levanta suspeitas sobre operação de inteligência global!",
+   "evidence_id": "F1",
+   "evidence": "Checagem de Observador (2025-05-26) sobre a alegação: \"Quase ninguém soube da visita de Donald Trump a Bolsonaro, quando estava internado no hospital. Ficaram mais de duas horas conversando.\" — classificação: Errado"
+  },
+  {
+   "row_id": "R-C082-b-N11",
+   "claim_id": "C082",
+   "claim": "AGORA! Trump visita Bolsonaro no hospital e levanta suspeitas sobre operação de inteligência global!",
+   "evidence_id": "N11",
+   "evidence": "Notícia de Poder360 (Mon, 01 Jun 2026 07:00:00 GMT): \"Flávio Bolsonaro defende combate ao crime em visita a Minas - Poder360\""
+  },
+  {
+   "row_id": "R-C082-b-N3",
+   "claim_id": "C082",
+   "claim": "AGORA! Trump visita Bolsonaro no hospital e levanta suspeitas sobre operação de inteligência global!",
+   "evidence_id": "N3",
+   "evidence": "Notícia de G1 (Sat, 21 Nov 2026 08:00:00 GMT): \"Defesa de Bolsonaro pede a Moraes autorização para visitas diárias de filhos durante internação - G1\""
+  },
+  {
+   "row_id": "R-C082-b-N12",
+   "claim_id": "C082",
+   "claim": "AGORA! Trump visita Bolsonaro no hospital e levanta suspeitas sobre operação de inteligência global!",
+   "evidence_id": "N12",
+   "evidence": "Notícia de Bem Paraná (Tue, 26 May 2026 07:00:00 GMT): \"Flávio Bolsonaro publica imagens junto com Donald Trump na Casa Branca - Bem Paraná\""
+  },
+  {
+   "row_id": "R-C086-b-N10",
+   "claim_id": "C086",
+   "claim": "Brasil comprou vacina contra a covid-19 banida em outros países",
+   "evidence_id": "N10",
+   "evidence": "Notícia de Agência Lupa (Tue, 28 Oct 2025 07:00:00 GMT): \"É falso que Coronavac e Astrazeneca deixaram de ser comercializadas por ineficácia contra Covid-19 - Agência Lupa\""
+  },
+  {
+   "row_id": "R-C086-b-N12",
+   "claim_id": "C086",
+   "claim": "Brasil comprou vacina contra a covid-19 banida em outros países",
+   "evidence_id": "N12",
+   "evidence": "Notícia de Gazeta do Povo (Fri, 18 Jul 2025 07:00:00 GMT): \"EUA e Europa suspendem vacina usada no Brasil - Gazeta do Povo\""
+  },
+  {
+   "row_id": "R-C086-b-N1",
+   "claim_id": "C086",
+   "claim": "Brasil comprou vacina contra a covid-19 banida em outros países",
+   "evidence_id": "N1",
+   "evidence": "Notícia de G1 (Fri, 27 Nov 2026 08:00:00 GMT): \"Covid-19 avança em 23 estados e no DF, e Brasil aplica apenas um terço do volume de vacinas distribuídas neste ano - G1\""
+  },
+  {
+   "row_id": "R-C086-b-N7",
+   "claim_id": "C086",
+   "claim": "Brasil comprou vacina contra a covid-19 banida em outros países",
+   "evidence_id": "N7",
+   "evidence": "Notícia de Governo Federal (Tue, 24 Mar 2026 07:00:00 GMT): \"Anvisa atualiza vacina da Covid e lista de medicamentos de baixo risco - Governo Federal\""
+  },
+  {
+   "row_id": "R-C086-b-N6",
+   "claim_id": "C086",
+   "claim": "Brasil comprou vacina contra a covid-19 banida em outros países",
+   "evidence_id": "N6",
+   "evidence": "Notícia de Agência Brasil (Mon, 01 Jun 2026 07:00:00 GMT): \"CFM veta uso do PMMA para fins estéticos ou de reparação - Agência Brasil\""
+  },
+  {
+   "row_id": "R-C073-b-N12",
+   "claim_id": "C073",
+   "claim": "Fotos mostram a primeira-dama, Janja da Silva, grávida ao lado do presidente Lula",
+   "evidence_id": "N12",
+   "evidence": "Notícia de UOL Notícias (Mon, 02 Feb 2026 08:00:00 GMT): \"Imagens de Janja grávida foram criadas por inteligência artificial - UOL Notícias\""
+  },
+  {
+   "row_id": "R-C073-b-N5",
+   "claim_id": "C073",
+   "claim": "Fotos mostram a primeira-dama, Janja da Silva, grávida ao lado do presidente Lula",
+   "evidence_id": "N5",
+   "evidence": "Notícia de Gazeta do Povo (Mon, 03 Aug 2026 07:00:00 GMT): \"Lula é interrompido por Janja em convenção do PT - Gazeta do Povo\""
+  },
+  {
+   "row_id": "R-C073-b-N9",
+   "claim_id": "C073",
+   "claim": "Fotos mostram a primeira-dama, Janja da Silva, grávida ao lado do presidente Lula",
+   "evidence_id": "N9",
+   "evidence": "Notícia de Rede Onda Digital (Sun, 02 Aug 2026 07:00:00 GMT): \"Lula diz que gravidez aos 16 anos pode comprometer o futuro de jovens; Janja corrige declaração - Rede Onda Digital\""
+  },
+  {
+   "row_id": "R-C073-b-N4",
+   "claim_id": "C073",
+   "claim": "Fotos mostram a primeira-dama, Janja da Silva, grávida ao lado do presidente Lula",
+   "evidence_id": "N4",
+   "evidence": "Notícia de Instagram (Mon, 03 Aug 2026 07:00:00 GMT): \"O presidente Luiz Inácio Lula da Silva foi corrigido pela primeira-dama, Janja Lula da Silva, durante a convenção nacional do PT, realizada no domingo (2), no Expo Center Norte, em São Paulo. Ao defender a distribuição d\""
+  },
+  {
+   "row_id": "R-C073-b-N1",
+   "claim_id": "C073",
+   "claim": "Fotos mostram a primeira-dama, Janja da Silva, grávida ao lado do presidente Lula",
+   "evidence_id": "N1",
+   "evidence": "Notícia de Bnews (Thu, 05 Nov 2026 08:00:00 GMT): \"Nikolas critica Janja após publicação com Cristo Redentor e Estátua da Liberdade ‘fazendo o L’: ‘Falta senso’ - Bnews\""
+  },
+  {
+   "row_id": "R-C025-b-N9",
+   "claim_id": "C025",
+   "claim": "Médicos ou funcionários de hospitais entram em contato com familiares de pacientes por telefone ou WhatsApp por mudança no quadro clínico do paciente ou uma complicação de última hora que exige um exame ou procedimento adicional que não será coberto pelo plano de saúde do indivíduo ou pelo SUS",
+   "evidence_id": "N9",
+   "evidence": "Notícia de | Prefeitura Municipal de Novo Hamburgo (Tue, 06 Oct 2026 07:00:00 GMT): \"\"Dar voz a quem não pode falar\": pranchas de comunicação auxiliam pacientes no Hospital Municipal - | Prefeitura Municipal de Novo Hamburgo\""
+  },
+  {
+   "row_id": "R-C025-b-N2",
+   "claim_id": "C025",
+   "claim": "Médicos ou funcionários de hospitais entram em contato com familiares de pacientes por telefone ou WhatsApp por mudança no quadro clínico do paciente ou uma complicação de última hora que exige um exame ou procedimento adicional que não será coberto pelo plano de saúde do indivíduo ou pelo SUS",
+   "evidence_id": "N2",
+   "evidence": "Notícia de Medicina S/A (Fri, 13 Nov 2026 08:00:00 GMT): \"Pesquisa avalia influência de campanhas na jornada de cuidado dos pacientes - Medicina S/A\""
+  },
+  {
+   "row_id": "R-C025-b-N1",
+   "claim_id": "C025",
+   "claim": "Médicos ou funcionários de hospitais entram em contato com familiares de pacientes por telefone ou WhatsApp por mudança no quadro clínico do paciente ou uma complicação de última hora que exige um exame ou procedimento adicional que não será coberto pelo plano de saúde do indivíduo ou pelo SUS",
+   "evidence_id": "N1",
+   "evidence": "Notícia de Conselho Federal de Medicina. (Tue, 15 Dec 2026 12:00:00 GMT): \"Acompanhe as discussões do I Webinar do CFM sobre Dor - Conselho Federal de Medicina.\""
+  },
+  {
+   "row_id": "R-C025-b-N11",
+   "claim_id": "C025",
+   "claim": "Médicos ou funcionários de hospitais entram em contato com familiares de pacientes por telefone ou WhatsApp por mudança no quadro clínico do paciente ou uma complicação de última hora que exige um exame ou procedimento adicional que não será coberto pelo plano de saúde do indivíduo ou pelo SUS",
+   "evidence_id": "N11",
+   "evidence": "Notícia de Jornal Opção (Mon, 05 Oct 2026 07:00:00 GMT): \"Médica é afastada de maternidade em Goiânia após mensagem sobre pacientes petistas - Jornal Opção\""
+  },
+  {
+   "row_id": "R-C025-b-N3",
+   "claim_id": "C025",
+   "claim": "Médicos ou funcionários de hospitais entram em contato com familiares de pacientes por telefone ou WhatsApp por mudança no quadro clínico do paciente ou uma complicação de última hora que exige um exame ou procedimento adicional que não será coberto pelo plano de saúde do indivíduo ou pelo SUS",
+   "evidence_id": "N3",
+   "evidence": "Notícia de Estadão Blue Studio (Tue, 03 Nov 2026 13:51:57 GMT): \"Agência de Comunicação - Da assistência hospitalar à gestão de clínica própria: médica constrói trajetória voltada à saúde e ao empreendedorismo em Minas Gerais - Estadão Blue Studio\""
+  },
+  {
+   "row_id": "R-C112-b-F2",
+   "claim_id": "C112",
+   "claim": "Flávio Bolsonaro disse que vai privatizar o SUS, caso seja eleito presidente.",
+   "evidence_id": "F2",
+   "evidence": "Checagem de Estadão (sem data) sobre a alegação: \"Flávio Bolsonaro disse que irá privatizar o SUS no dia em que tomar posse como presidente da República\" — classificação: Falso"
+  },
+  {
+   "row_id": "R-C112-b-F3",
+   "claim_id": "C112",
+   "claim": "Flávio Bolsonaro disse que vai privatizar o SUS, caso seja eleito presidente.",
+   "evidence_id": "F3",
+   "evidence": "Checagem de UOL Notícias (sem data) sobre a alegação: \"Flávio Bolsonaro diz: \"O Sistema Único de Saúde (SUS) será privatizado no mesmo dia em que eu tomar posse\"\" — classificação: Falso"
+  },
+  {
+   "row_id": "R-C112-b-F1",
+   "claim_id": "C112",
+   "claim": "Flávio Bolsonaro disse que vai privatizar o SUS, caso seja eleito presidente.",
+   "evidence_id": "F1",
+   "evidence": "Checagem de AFP Checamos (2026-04-17) sobre a alegação: \"Flávio Bolsonaro disse em Porto Alegre que irá privatizar o SUS no mesmo dia que tomar posse como presidente\" — classificação: Falso"
+  },
+  {
+   "row_id": "R-C112-b-N8",
+   "claim_id": "C112",
+   "claim": "Flávio Bolsonaro disse que vai privatizar o SUS, caso seja eleito presidente.",
+   "evidence_id": "N8",
+   "evidence": "Notícia de UOL Notícias (Fri, 23 Oct 2026 07:00:00 GMT): \"Flávio ignora pandemia e cita facada no pai para defender o SUS - UOL Notícias\""
+  },
+  {
+   "row_id": "R-C112-b-N1",
+   "claim_id": "C112",
+   "claim": "Flávio Bolsonaro disse que vai privatizar o SUS, caso seja eleito presidente.",
+   "evidence_id": "N1",
+   "evidence": "Notícia de Band (Mon, 26 Oct 2026 07:00:00 GMT): \"Veja a íntegra do 1º discurso de Lula após vitória sobre Flávio Bolsonaro - Band\""
+  },
+  {
+   "row_id": "R-C014-b-N5",
+   "claim_id": "C014",
+   "claim": "A Anvisa mandou recolher produtos da marca Ypê com base em acusações sem provas e por motivação política, já que diretores da empresa doaram R$ 1 milhão para a campanha de Jair Bolsonaro em 2022.",
+   "evidence_id": "N5",
+   "evidence": "Notícia de CNN Brasil (Fri, 09 Oct 2026 07:00:00 GMT): \"MP arquiva investigação sobre suspensão de produtos de fabricação da Ypê - CNN Brasil\""
+  },
+  {
+   "row_id": "R-C014-b-N3",
+   "claim_id": "C014",
+   "claim": "A Anvisa mandou recolher produtos da marca Ypê com base em acusações sem provas e por motivação política, já que diretores da empresa doaram R$ 1 milhão para a campanha de Jair Bolsonaro em 2022.",
+   "evidence_id": "N3",
+   "evidence": "Notícia de Poder360 (Fri, 16 Oct 2026 07:00:00 GMT): \"Anvisa mantém restrições a produtos da marca Ypê - Poder360\""
+  },
+  {
+   "row_id": "R-C014-b-N4",
+   "claim_id": "C014",
+   "claim": "A Anvisa mandou recolher produtos da marca Ypê com base em acusações sem provas e por motivação política, já que diretores da empresa doaram R$ 1 milhão para a campanha de Jair Bolsonaro em 2022.",
+   "evidence_id": "N4",
+   "evidence": "Notícia de G1 (Fri, 09 Oct 2026 07:00:00 GMT): \"Ministério Público de SP arquiva investigação sobre produtos da Ypê após suspensão de lotes - G1\""
+  },
+  {
+   "row_id": "R-C014-b-N2",
+   "claim_id": "C014",
+   "claim": "A Anvisa mandou recolher produtos da marca Ypê com base em acusações sem provas e por motivação política, já que diretores da empresa doaram R$ 1 milhão para a campanha de Jair Bolsonaro em 2022.",
+   "evidence_id": "N2",
+   "evidence": "Notícia de ASSERJ (Sat, 17 Oct 2026 13:34:46 GMT): \"Anvisa libera parcialmente a comercialização de produtos Ypê - ASSERJ\""
+  },
+  {
+   "row_id": "R-C014-b-F2",
+   "claim_id": "C014",
+   "claim": "A Anvisa mandou recolher produtos da marca Ypê com base em acusações sem provas e por motivação política, já que diretores da empresa doaram R$ 1 milhão para a campanha de Jair Bolsonaro em 2022.",
+   "evidence_id": "F2",
+   "evidence": "Checagem de Estadão (sem data) sobre a alegação: \"Ypê teve recorde de vendas histórico após alerta da Anvisa\" — classificação: Falso"
+  },
+  {
+   "row_id": "R-C033-b-F5",
+   "claim_id": "C033",
+   "claim": "Mpox é um efeito colateral da vacina contra a covid-19",
+   "evidence_id": "F5",
+   "evidence": "Checagem de Aos Fatos (2024-08-19) sobre a alegação: \"Surto de monkeypox teve origem nas vacinas contra a Covid-19 da AstraZeneca, que usou adenovírus de chimpanzé em sua composição\" — classificação: falso"
+  },
+  {
+   "row_id": "R-C033-b-F1",
+   "claim_id": "C033",
+   "claim": "Mpox é um efeito colateral da vacina contra a covid-19",
+   "evidence_id": "F1",
+   "evidence": "Checagem de AFP Checamos (2024-10-31) sobre a alegação: \"A OMS admitiu que a varíola dos macacos é um efeito colateral das vacinas contra a covid-19\" — classificação: Falso"
+  },
+  {
+   "row_id": "R-C033-b-F3",
+   "claim_id": "C033",
+   "claim": "Mpox é um efeito colateral da vacina contra a covid-19",
+   "evidence_id": "F3",
+   "evidence": "Checagem de Aos Fatos (2024-08-27) sobre a alegação: \"Mpox é uma reação adversa das vacinas contra a Covid-19\" — classificação: falso"
+  },
+  {
+   "row_id": "R-C033-b-N1",
+   "claim_id": "C033",
+   "claim": "Mpox é um efeito colateral da vacina contra a covid-19",
+   "evidence_id": "N1",
+   "evidence": "Notícia de Portal Valor Amazônico (Thu, 17 Dec 2026 22:26:31 GMT): \"Mpox: entenda sintomas, transmissão, vacinação e tratamento - Portal Valor Amazônico\""
+  },
+  {
+   "row_id": "R-C033-b-N6",
+   "claim_id": "C033",
+   "claim": "Mpox é um efeito colateral da vacina contra a covid-19",
+   "evidence_id": "N6",
+   "evidence": "Notícia de Folha de S.Paulo (Thu, 17 Dec 2026 20:09:00 GMT): \"Ministério da Saúde inicia distribuição de 25 mil doses contra mpox e pede compra de mais 127 mil - Folha de S.Paulo\""
+  },
+  {
+   "row_id": "R-C011-b-N5",
+   "claim_id": "C011",
+   "claim": "Livro comprova danos e efeitos colaterais da vacina da Pfizer",
+   "evidence_id": "N5",
+   "evidence": "Notícia de Gazeta do Povo (Wed, 19 Mar 2025 07:00:00 GMT): \"Naomi Wolf e o escândalo da vacina - Gazeta do Povo\""
+  },
+  {
+   "row_id": "R-C011-b-N6",
+   "claim_id": "C011",
+   "claim": "Livro comprova danos e efeitos colaterais da vacina da Pfizer",
+   "evidence_id": "N6",
+   "evidence": "Notícia de Estadão (Tue, 25 Feb 2025 08:00:00 GMT): \"‘Pfizer Papers’: livro contém dados distorcidos sobre efeitos colaterais de vacina contra covid - Estadão\""
+  },
+  {
+   "row_id": "R-C011-b-N11",
+   "claim_id": "C011",
+   "claim": "Livro comprova danos e efeitos colaterais da vacina da Pfizer",
+   "evidence_id": "N11",
+   "evidence": "Notícia de Gazeta do Povo (Mon, 26 Feb 2024 08:00:00 GMT): \"Estudo com 100 milhões esclarece efeitos colaterais das vacinas da Covid - Gazeta do Povo\""
+  },
+  {
+   "row_id": "R-C011-b-N12",
+   "claim_id": "C011",
+   "claim": "Livro comprova danos e efeitos colaterais da vacina da Pfizer",
+   "evidence_id": "N12",
+   "evidence": "Notícia de Folha de S.Paulo (Mon, 12 Jun 2023 07:00:00 GMT): \"BioNTech enfrenta centenas de pedidos de indenização alemães por vacina contra Covid - Folha de S.Paulo\""
+  },
+  {
+   "row_id": "R-C011-b-N7",
+   "claim_id": "C011",
+   "claim": "Livro comprova danos e efeitos colaterais da vacina da Pfizer",
+   "evidence_id": "N7",
+   "evidence": "Notícia de www.gov.br (Wed, 19 Feb 2025 08:00:00 GMT): \"Fake news sobre vacinas: entenda os perigos da desinformação — Ministério da Saúde - www.gov.br\""
+  },
+  {
+   "row_id": "R-C058-b-N11",
+   "claim_id": "C058",
+   "claim": "Post diz que “surto de dengue no Brasil aumenta em 400% após os mosquitos OGM [geneticamente modificados] de Bill Gates serem liberados propositalmente”. O texto cita o “Programa Mundial de Mosquitos da ONU” e um “plano para liberar bilhões de mosquitos geneticamente editados no Brasil durante um período de 10 anos”.",
+   "evidence_id": "N11",
+   "evidence": "Notícia de SBT News (Wed, 02 Dec 2026 08:00:00 GMT): \"Dengue aumenta no mundo e Brasil concentra metade dos casos - SBT News\""
+  },
+  {
+   "row_id": "R-C058-b-N9",
+   "claim_id": "C058",
+   "claim": "Post diz que “surto de dengue no Brasil aumenta em 400% após os mosquitos OGM [geneticamente modificados] de Bill Gates serem liberados propositalmente”. O texto cita o “Programa Mundial de Mosquitos da ONU” e um “plano para liberar bilhões de mosquitos geneticamente editados no Brasil durante um período de 10 anos”.",
+   "evidence_id": "N9",
+   "evidence": "Notícia de REDE BRASIL DE TELEVISÃO (Wed, 02 Dec 2026 20:01:40 GMT): \"Brasil concentra 45% dos casos de dengue registrados no mundo, aponta estudo - REDE BRASIL DE TELEVISÃO\""
+  },
+  {
+   "row_id": "R-C058-b-N7",
+   "claim_id": "C058",
+   "claim": "Post diz que “surto de dengue no Brasil aumenta em 400% após os mosquitos OGM [geneticamente modificados] de Bill Gates serem liberados propositalmente”. O texto cita o “Programa Mundial de Mosquitos da ONU” e um “plano para liberar bilhões de mosquitos geneticamente editados no Brasil durante um período de 10 anos”.",
+   "evidence_id": "N7",
+   "evidence": "Notícia de O GLOBO (Mon, 07 Dec 2026 08:00:00 GMT): \"Efeito El Niño: OMS faz alerta global para risco de dengue; Brasil soma 1,4 milhão de casos em 2026 - O GLOBO\""
+  },
+  {
+   "row_id": "R-C058-b-N2",
+   "claim_id": "C058",
+   "claim": "Post diz que “surto de dengue no Brasil aumenta em 400% após os mosquitos OGM [geneticamente modificados] de Bill Gates serem liberados propositalmente”. O texto cita o “Programa Mundial de Mosquitos da ONU” e um “plano para liberar bilhões de mosquitos geneticamente editados no Brasil durante um período de 10 anos”.",
+   "evidence_id": "N2",
+   "evidence": "Notícia de CNN Brasil (Tue, 15 Dec 2026 08:00:21 GMT): \"Dengue em 2027: o alerta do El Niño e como está a vacinação no Brasil - CNN Brasil\""
+  },
+  {
+   "row_id": "R-C058-b-N4",
+   "claim_id": "C058",
+   "claim": "Post diz que “surto de dengue no Brasil aumenta em 400% após os mosquitos OGM [geneticamente modificados] de Bill Gates serem liberados propositalmente”. O texto cita o “Programa Mundial de Mosquitos da ONU” e um “plano para liberar bilhões de mosquitos geneticamente editados no Brasil durante um período de 10 anos”.",
+   "evidence_id": "N4",
+   "evidence": "Notícia de Midiamax (Mon, 14 Dec 2026 14:13:00 GMT): \"Peru declara estado de emergência sanitária devido a surto de dengue - Midiamax\""
+  }
+ ],
+ "support": [
+  {
+   "row_id": "S-C023-f-1",
+   "claim_id": "C023",
+   "claim": "Abacate com Coca-cola é remédio caseiro para dores articulares.",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O Estadão noticiou em 09/02/2024 que abacate com Coca-Cola não é remédio para dor nas juntas, ao contrário do que alega postagem.",
+   "cited_sources": "[F1] Checagem de Estadão (sem data) sobre a alegação: \"Abacate com Coca-cola é remédio caseiro para dores articulares.\" — classificação: Falso\n[N4] Notícia de Estadão (Fri, 09 Feb 2024 08:00:00 GMT): \"Abacate com Coca-Cola não é remédio para dor nas juntas, ao contrário do que alega postagem - Estadão\""
+  },
+  {
+   "row_id": "S-C027-f-1",
+   "claim_id": "C027",
+   "claim": "Salada anticâncer curou câncer cerebral em estágio 4",
+   "system_verdict": "suspeito",
+   "reason": "O Estadão noticiou em 01/08/2025 que a 'salada anticâncer' recomendada em vídeo não trata tumores em estágio 4, caracterizando a alegação como enganosa.",
+   "cited_sources": "[F1] Checagem de Estadão (sem data) sobre a alegação: \"Salada anticâncer curou câncer cerebral em estágio 4\" — classificação: Enganoso\n[N1] Notícia de Estadão (Fri, 01 Aug 2025 07:00:00 GMT): \"‘Salada anticâncer’ recomendada em vídeo não trata tumores em estágio 4 - Estadão\""
+  },
+  {
+   "row_id": "S-C093-f-1",
+   "claim_id": "C093",
+   "claim": "Ivermectina é cura e profilaxia para dengue",
+   "system_verdict": "provavelmente_falso",
+   "reason": "A AFP Checamos: Falso | Ivermectina não tem eficácia comprovada para tratar ou prevenir ... | data: 2024-02-19",
+   "cited_sources": "[F1] Checagem de AFP Checamos (2024-02-19) sobre a alegação: \"A ivermectina é eficaz para o tratamento e prevenção da dengue\" — classificação: Falso"
+  },
+  {
+   "row_id": "S-C093-f-2",
+   "claim_id": "C093",
+   "claim": "Ivermectina é cura e profilaxia para dengue",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O Estadão noticiou em 02/02/2024 que a ivermectina não pode ser considerada cura ou prevenção da dengue.",
+   "cited_sources": "[F3] Checagem de Estadão (sem data) sobre a alegação: \"Ivermectina é cura e profilaxia para dengue\" — classificação: Falso"
+  },
+  {
+   "row_id": "S-C093-f-3",
+   "claim_id": "C093",
+   "claim": "Ivermectina é cura e profilaxia para dengue",
+   "system_verdict": "provavelmente_falso",
+   "reason": "A Prefeitura Municipal de Granja alertou em 25/04/2024 que a ivermectina não é eficaz no combate à dengue.",
+   "cited_sources": "[N7] Notícia de Prefeitura Municipal de Granja (Thu, 25 Apr 2024 07:00:00 GMT): \"IVERMECTINA NÃO É EFICAZ NO COMBATE A DENGUE! - Prefeitura Municipal de Granja\""
+  },
+  {
+   "row_id": "S-C093-f-4",
+   "claim_id": "C093",
+   "claim": "Ivermectina é cura e profilaxia para dengue",
+   "system_verdict": "provavelmente_falso",
+   "reason": "A UNA-SUS publicou em 13/03/2024 que não há evidências de que a ivermectina seja efetiva no tratamento da dengue.",
+   "cited_sources": "[N9] Notícia de UNA-SUS (Wed, 13 Mar 2024 07:00:00 GMT): \"Há alguma evidência de que a ivermectina seja efetiva no tratamento da dengue? - Especial Arboviroses - Atualidades - UNA-SUS\""
+  },
+  {
+   "row_id": "S-C006-f-1",
+   "claim_id": "C006",
+   "claim": "Vacina contra a covid-19 é experimento e riscos da vacinação infantil são maiores que os benefícios.",
+   "system_verdict": "suspeito",
+   "reason": "O Estadão noticiou em 06/12/2024 que a vacina infantil contra a covid-19 tem mais benefícios do que riscos, refutando a alegação de que os riscos superam os benefícios.",
+   "cited_sources": "[F1] Checagem de Estadão (sem data) sobre a alegação: \"Vacina contra a covid-19 é experimento e riscos da vacinação infantil são maiores que os benefícios.\" — classificação: Enganoso"
+  },
+  {
+   "row_id": "S-C006-f-2",
+   "claim_id": "C006",
+   "claim": "Vacina contra a covid-19 é experimento e riscos da vacinação infantil são maiores que os benefícios.",
+   "system_verdict": "suspeito",
+   "reason": "Em 23/10/2024, o Estadão classificou como enganoso um post que distorceu um estudo científico para alegar que crianças vacinadas morrem a uma taxa maior do que as não vacinadas.",
+   "cited_sources": "[F3] Checagem de Estadão (sem data) sobre a alegação: \"Dados dos Estados Unidos mostram que crianças imunizadas de 5 a 18 anos morrem a uma taxa 5,7 vezes maior que as não vacinadas.\" — classificação: Enganoso"
+  },
+  {
+   "row_id": "S-C006-f-3",
+   "claim_id": "C006",
+   "claim": "Vacina contra a covid-19 é experimento e riscos da vacinação infantil são maiores que os benefícios.",
+   "system_verdict": "suspeito",
+   "reason": "A UOL Notícias declarou, em data desconhecida, que a Anvisa não reconheceu que as vacinas contra covid são perigosas para crianças, desmentindo alegações de risco elevado.",
+   "cited_sources": "[F4] Checagem de UOL Notícias (sem data) sobre a alegação: \"Anvisa reconhece que vacinas contra covid são perigosas para crianças\" — classificação: Falso"
+  },
+  {
+   "row_id": "S-C097-f-1",
+   "claim_id": "C097",
+   "claim": "Pfizer admite crime mundial: vacinas são falsas pois uma dirigente da empresa confessou que não foram feitos testes sobre transmissão",
+   "system_verdict": "provavelmente_falso",
+   "reason": "A Agência Lupa noticiou em 12/03/2024 que é falso que as vacinas da Covid-19 não passaram por testes e são terapia gênica, refutando a ideia de que a Pfizer admitiu que suas vacinas são falsas.",
+   "cited_sources": "[N6] Notícia de Agência Lupa (Tue, 12 Mar 2024 07:00:00 GMT): \"É falso que vacinas da Covid-19 não passaram por testes e são terapia gênica - Agência Lupa\""
+  },
+  {
+   "row_id": "S-C097-f-2",
+   "claim_id": "C097",
+   "claim": "Pfizer admite crime mundial: vacinas são falsas pois uma dirigente da empresa confessou que não foram feitos testes sobre transmissão",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O Observador, em 24/10/2022, classificou como errado o entendimento de que a Pfizer mentiu sobre ensaios à vacina, esclarecendo que a declaração de Janine Small não implica que as vacinas sejam falsas.",
+   "cited_sources": "[F1] Checagem de Observador (2022-10-24) sobre a alegação: \"\"Ontem, a presidente de mercados internacionais desenvolvidos da Pfizer, Janine Small, admitiu que a sua vacina nunca havia sido testada antes do seu lançamento sobre a capacidade de impedir a transmissão do Covid.\"\" — classificação: Errado"
+  },
+  {
+   "row_id": "S-C002-f-1",
+   "claim_id": "C002",
+   "claim": "Governo de São Paulo negou o envio de vacinas contra a Covid-19 a Bauru.",
+   "system_verdict": "provavelmente_falso",
+   "reason": "Aos Fatos classificou a alegação como falsa em 29/01/2021, afirmando que o governo de SP não negou o envio de vacinas a Bauru.",
+   "cited_sources": "[F1] Checagem de Aos Fatos (2021-01-29) sobre a alegação: \"Governo de São Paulo negou o envio de vacinas contra a Covid-19 a Bauru.\" — classificação: falso"
+  },
+  {
+   "row_id": "S-C036-f-1",
+   "claim_id": "C036",
+   "claim": "Estudo alemão mostrou que vacina da Pfizer altera o DNA humano",
+   "system_verdict": "suspeito",
+   "reason": "O Estadão noticiou em 29/08/2024 que o estudo alemão com crianças não mostra que a vacina altera o DNA humano, nem que causa danos à imunidade.",
+   "cited_sources": "[F1] Checagem de Estadão (sem data) sobre a alegação: \"Estudo alemão mostrou que vacina da Pfizer altera o DNA humano\" — classificação: Enganoso\n[N3] Notícia de Estadão (Fri, 30 Aug 2024 07:00:00 GMT): \"Estudo alemão com crianças não mostra que vacina altera DNA humano, nem que causa danos à imunidade - Estadão\""
+  },
+  {
+   "row_id": "S-C016-f-1",
+   "claim_id": "C016",
+   "claim": "Estudo mostra que vacina Pfizer provocará epidemias de doenças cardiovasculares, autoimunes e câncer.",
+   "system_verdict": "provavelmente_falso",
+   "reason": "A Folha de S.Paulo noticiou em 13/10/2023 que a alegação de que vacinas causariam epidemias de doenças cardiovasculares e câncer é falsa, pois o estudo mencionado não mostra que a vacina da Pfizer modifica o código genético.",
+   "cited_sources": "[F1] Checagem de Folha - UOL (2023-10-13) sobre a alegação: \"Em um vídeo, médico afirma, citando um estudo, que vacinas vão causar, no futuro, “epidemia de doença cardiovascular, epidemia de doença autoimune, epidemia de câncer, e isso se daqui a uma ou duas gerações a gente não tiver uma epidemia de infertilidade junto, entre outras coisas” ao mudar o código\" — classificação: Falso"
+  },
+  {
+   "row_id": "S-C016-f-2",
+   "claim_id": "C016",
+   "claim": "Estudo mostra que vacina Pfizer provocará epidemias de doenças cardiovasculares, autoimunes e câncer.",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O Projeto Comprova também classificou a alegação como falsa em 11/10/2023, esclarecendo que a pesquisa em questão mediu efeitos em condições experimentais e que não há evidências de que a vacina inocule DNA.",
+   "cited_sources": "[F2] Checagem de Projeto Comprova (2023-10-11) sobre a alegação: \"Estudo mostra que vacina Pfizer provocará epidemias de doenças cardiovasculares, autoimunes e câncer.\" — classificação: Falso: A pesquisa em questão mediu o efeito da vacina em condições experimentais. Outros estudos atestam que não há a inoculação do DNA pela vacina."
+  },
+  {
+   "row_id": "S-C003-f-1",
+   "claim_id": "C003",
+   "claim": "Flávio Dino defendeu cloroquina em entrevista no dia 02/03/2023",
+   "system_verdict": "provavelmente_falso",
+   "reason": "A AFP Checamos noticiou em 07/03/2023 que Flávio Dino não disse que cloroquina pode ser receitada em 2023; o vídeo viral é de maio de 2020.",
+   "cited_sources": "[N9] Notícia de AFP Checamos (Tue, 07 Mar 2023 08:00:00 GMT): \"Flávio Dino não disse que cloroquina pode ser receitada em 2023; vídeo viral é de maio de 2020 - AFP Checamos\""
+  },
+  {
+   "row_id": "S-C003-f-2",
+   "claim_id": "C003",
+   "claim": "Flávio Dino defendeu cloroquina em entrevista no dia 02/03/2023",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O G1 informou em 06/03/2023 que é #FAKE que vídeo mostre Flávio Dino como ministro defendendo uso da cloroquina em 2023.",
+   "cited_sources": "[N10] Notícia de G1 (Mon, 06 Mar 2023 08:00:00 GMT): \"É #FAKE que vídeo mostre Flávio Dino como ministro defendendo uso da cloroquina em 2023 - G1\""
+  },
+  {
+   "row_id": "S-C003-f-3",
+   "claim_id": "C003",
+   "claim": "Flávio Dino defendeu cloroquina em entrevista no dia 02/03/2023",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O UOL Notícias também confirmou em 06/03/2023 que o vídeo em que Flávio Dino diz que médicos podem receitar cloroquina é de 2020.",
+   "cited_sources": "[N11] Notícia de UOL Notícias (Mon, 06 Mar 2023 08:00:00 GMT): \"É antigo vídeo em que Flávio Dino diz que médicos podem receitar cloroquina - UOL Notícias\""
+  },
+  {
+   "row_id": "S-C003-f-4",
+   "claim_id": "C003",
+   "claim": "Flávio Dino defendeu cloroquina em entrevista no dia 02/03/2023",
+   "system_verdict": "provavelmente_falso",
+   "reason": "A Aos Fatos reportou em 03/03/2023 que o vídeo em questão é de 2020, quando Flávio Dino fez declarações sobre a cloroquina.",
+   "cited_sources": "[N12] Notícia de Aos Fatos (Fri, 03 Mar 2023 08:00:00 GMT): \"É de 2020 vídeo em que Flávio Dino afirma que médicos podem receitar cloroquina - Aos Fatos\""
+  },
+  {
+   "row_id": "S-C003-f-5",
+   "claim_id": "C003",
+   "claim": "Flávio Dino defendeu cloroquina em entrevista no dia 02/03/2023",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O Estadão destacou em 10/03/2023 que a entrevista de Flávio Dino sobre o uso de medicamentos ineficazes contra a covid é antiga e foi tirada de contexto.",
+   "cited_sources": "[N8] Notícia de Estadão (Fri, 10 Mar 2023 08:00:00 GMT): \"Governo não indica cloroquina contra covid; entrevista de 2020 com Flávio Dino circula sem contexto - Estadão\""
+  },
+  {
+   "row_id": "S-C083-f-1",
+   "claim_id": "C083",
+   "claim": "Fertilidade de mulheres vacinadas contra a covid-19 caiu 33%, segundo estudo da Tchecoslováquia",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O Estadão noticiou em 14/05/2025 que estudos mostram que vacinação contra covid não causa nenhuma alteração na fertilidade de mulheres.",
+   "cited_sources": "[F1] Checagem de Estadão (sem data) sobre a alegação: \"Fertilidade de mulheres vacinadas contra a covid-19 caiu 33%, segundo estudo da Tchecoslováquia\" — classificação: Falso"
+  },
+  {
+   "row_id": "S-C083-f-2",
+   "claim_id": "C083",
+   "claim": "Fertilidade de mulheres vacinadas contra a covid-19 caiu 33%, segundo estudo da Tchecoslováquia",
+   "system_verdict": "provavelmente_falso",
+   "reason": "A Rede D'Or publicou em 06/10/2026 que a covid-19 pode afetar a fertilidade, mas as vacinas não determinam o mesmo risco.",
+   "cited_sources": "[N1] Notícia de Rede D'Or (Tue, 06 Oct 2026 07:00:00 GMT): \"Covid-19 pode afetar fertilidade de homens e mulheres, enquanto as vacinas não determinam o mesmo risco - Rede D'Or\""
+  },
+  {
+   "row_id": "S-C083-f-3",
+   "claim_id": "C083",
+   "claim": "Fertilidade de mulheres vacinadas contra a covid-19 caiu 33%, segundo estudo da Tchecoslováquia",
+   "system_verdict": "provavelmente_falso",
+   "reason": "A Agência Brasil informou em 30/09/2025 que a vacina contra a covid-19 protege gestantes de complicações, sem mencionar impactos negativos na fertilidade.",
+   "cited_sources": "[N6] Notícia de Agência Brasil (Tue, 30 Sep 2025 07:00:00 GMT): \"Vacina contra a covid-19 protege gestantes de complicações - Agência Brasil\""
+  },
+  {
+   "row_id": "S-C054-f-1",
+   "claim_id": "C054",
+   "claim": "Revista Lancet “maquiou números” para manter a falsa narrativa de que vacinar crianças é mais seguro que deixá-las pegar covid-19.",
+   "system_verdict": "suspeito",
+   "reason": "O Estadão noticiou em 26/11/2025 que o estudo citado em post não 'maquiou números' e que a vacinação infantil contra covid-19 é segura.",
+   "cited_sources": "[F1] Checagem de Estadão (sem data) sobre a alegação: \"Revista Lancet “maquiou números” para manter a falsa narrativa de que vacinar crianças é mais seguro que deixá-las pegar covid-19.\" — classificação: Enganoso\n[N9] Notícia de Estadão (Wed, 26 Nov 2025 08:00:00 GMT): \"Estudo citado em post não ‘maquiou números’; vacinação infantil contra covid segue sendo segura - Estadão\""
+  },
+  {
+   "row_id": "S-C054-f-2",
+   "claim_id": "C054",
+   "claim": "Revista Lancet “maquiou números” para manter a falsa narrativa de que vacinar crianças é mais seguro que deixá-las pegar covid-19.",
+   "system_verdict": "suspeito",
+   "reason": "A vacinação infantil contra a covid-19 é respaldada por estudos que mostram que os riscos associados à vacina são menores do que os riscos da infecção pelo vírus, conforme reportado pelo Metrópoles em 05/11/2025.",
+   "cited_sources": "[N10] Notícia de Metrópoles (Wed, 05 Nov 2025 08:00:00 GMT): \"Covid: vacinas causam menos risco de miocardite que vírus, diz estudo - Metrópoles\""
+  },
+  {
+   "row_id": "S-C103-f-1",
+   "claim_id": "C103",
+   "claim": "Vacina da gripe aumenta o risco de adoecer",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O Projeto Comprova classificou a alegação como falsa em 25/07/2025, afirmando que o post que atacava a vacina da gripe se baseava em um estudo não revisado.",
+   "cited_sources": "[F1] Checagem de Projeto Comprova (2025-07-25) sobre a alegação: \"Vacina da gripe aumenta o risco de adoecer\" — classificação: Falso"
+  },
+  {
+   "row_id": "S-C103-f-2",
+   "claim_id": "C103",
+   "claim": "Vacina da gripe aumenta o risco de adoecer",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O Estadão, em 28/07/2025, considerou enganosa a alegação de que a vacina aumenta o risco de gripe, apontando falhas no estudo que sustentava essa afirmação.",
+   "cited_sources": "[F3] Checagem de Estadão (sem data) sobre a alegação: \"Estudo revela que vacina de gripe aumenta risco de adoecer\" — classificação: Enganoso"
+  },
+  {
+   "row_id": "S-C066-f-1",
+   "claim_id": "C066",
+   "claim": "Três pessoas ligadas à cura do câncer morreram misteriosamente",
+   "system_verdict": "suspeito",
+   "reason": "O Estadão noticiou em 01/02/2024 que a afirmação de que cientistas morreram após descobrirem curas para o câncer é enganosa e não corresponde à realidade.",
+   "cited_sources": "[F1] Checagem de Estadão (sem data) sobre a alegação: \"Três pessoas ligadas à cura do câncer morreram misteriosamente\" — classificação: Enganoso"
+  },
+  {
+   "row_id": "S-C060-f-1",
+   "claim_id": "C060",
+   "claim": "Vinagre de álcool ajuda no combate à dengue",
+   "system_verdict": "provavelmente_falso",
+   "reason": "A AFP Checamos noticiou em 19/02/2024 que é falso que o vinagre de álcool funcione no combate à dengue.",
+   "cited_sources": "[F1] Checagem de AFP Checamos (2024-02-19) sobre a alegação: \"O vinagre de álcool pode inutilizar o mosquito da dengue\" — classificação: Falso"
+  },
+  {
+   "row_id": "S-C060-f-2",
+   "claim_id": "C060",
+   "claim": "Vinagre de álcool ajuda no combate à dengue",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O Estadão, em 20/02/2024, também classificou a alegação como falsa, afirmando que o vinagre de álcool não é recomendado como medida para combater o mosquito da dengue.",
+   "cited_sources": "[F7] Checagem de Estadão (sem data) sobre a alegação: \"Vinagre para combater o mosquito da dengue\" — classificação: Falso\n[N9] Notícia de Estadão (Tue, 20 Feb 2024 08:00:00 GMT): \"Vinagre de álcool não é recomendado como medida para combater mosquito da dengue - Estadão\""
+  },
+  {
+   "row_id": "S-C060-f-3",
+   "claim_id": "C060",
+   "claim": "Vinagre de álcool ajuda no combate à dengue",
+   "system_verdict": "provavelmente_falso",
+   "reason": "Aos Fatos, em 27/02/2024, destacou que não há evidências de que o vinagre de álcool extermina o mosquito da dengue.",
+   "cited_sources": "[F2] Checagem de Aos Fatos (2024-02-27) sobre a alegação: \"Vinagre de álcool extermina o mosquito da dengue\" — classificação: falso\n[N5] Notícia de Aos Fatos (Tue, 27 Feb 2024 08:00:00 GMT): \"Não há evidências de que o vinagre de álcool extermina o mosquito da dengue - Aos Fatos\""
+  },
+  {
+   "row_id": "S-C060-f-4",
+   "claim_id": "C060",
+   "claim": "Vinagre de álcool ajuda no combate à dengue",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O Projeto Comprova, em 16/02/2024, afirmou que distribuir recipientes com vinagre de álcool não é um método recomendado contra o Aedes aegypti.",
+   "cited_sources": "[F5] Checagem de Projeto Comprova (2024-02-16) sobre a alegação: \"Vinagre mata mosquitos da dengue\" — classificação: É falso que distribuir recipientes com vinagre de álcool no chão dos domicílios seja um método recomendado contra o Aedes aegypti."
+  },
+  {
+   "row_id": "S-C041-b-1",
+   "claim_id": "C041",
+   "claim": "Parabéns Rui Costa por não ter vacinado suas filhas contra a covid-19. Vacinas podem impedir mulheres de ter filhos e a vacina da criança vem no peito da mãe.",
+   "system_verdict": "suspeito",
+   "reason": "A Agência Lupa noticiou em 15/02/2022 que um vídeo que acusava Rui Costa de não vacinar suas filhas era uma montagem, o que indica que a alegação pode ser distorcida ou falsa.",
+   "cited_sources": "[N9] Notícia de Agência Lupa (Tue, 15 Feb 2022 08:00:00 GMT): \"É montagem vídeo em que repórter confronta governador Rui Costa sobre vacinação de suas filhas - Agência Lupa\""
+  },
+  {
+   "row_id": "S-C041-b-2",
+   "claim_id": "C041",
+   "claim": "Parabéns Rui Costa por não ter vacinado suas filhas contra a covid-19. Vacinas podem impedir mulheres de ter filhos e a vacina da criança vem no peito da mãe.",
+   "system_verdict": "suspeito",
+   "reason": "O Estadão reportou em 24/03/2022 que um vídeo que confrontava Rui Costa sobre a vacinação de suas filhas também era uma montagem, sugerindo que as alegações podem não ser baseadas em fatos reais.",
+   "cited_sources": "[N8] Notícia de Estadão (Thu, 24 Mar 2022 07:00:00 GMT): \"É montagem vídeo em que governador da Bahia é acusado de hipocrisia em relação à vacina infantil - Estadão\""
+  },
+  {
+   "row_id": "S-C041-b-3",
+   "claim_id": "C041",
+   "claim": "Parabéns Rui Costa por não ter vacinado suas filhas contra a covid-19. Vacinas podem impedir mulheres de ter filhos e a vacina da criança vem no peito da mãe.",
+   "system_verdict": "suspeito",
+   "reason": "O GLOBO informou em 06/02/2022 que o prefeito de Salvador, Bruno Reis, mencionou que dois de seus filhos não foram vacinados, mas não há confirmação direta sobre as filhas de Rui Costa.",
+   "cited_sources": "[N11] Notícia de O GLOBO (Sun, 06 Feb 2022 08:00:00 GMT): \"Prefeito de Salvador diz que dois de seus filhos não foram vacinados - O GLOBO\""
+  },
+  {
+   "row_id": "S-C037-b-1",
+   "claim_id": "C037",
+   "claim": "Nísia Trindade revogou portarias que impediriam a doação de órgãos com HIV",
+   "system_verdict": "suspeito",
+   "reason": "O G1 noticiou em 16/10/2024 que a revogação de duas portarias do governo Bolsonaro não afetou a segurança de transplantes, indicando que a alegação pode ser distorcida.",
+   "cited_sources": "[N11] Notícia de G1 (Wed, 16 Oct 2024 07:00:00 GMT): \"É #FAKE que revogação de duas portarias do governo Bolsonaro afetou segurança de transplantes - G1\""
+  },
+  {
+   "row_id": "S-C037-b-2",
+   "claim_id": "C037",
+   "claim": "Nísia Trindade revogou portarias que impediriam a doação de órgãos com HIV",
+   "system_verdict": "suspeito",
+   "reason": "A Folha de S.Paulo reportou em 25/02/2025 sobre o julgamento de um caso relacionado a órgãos infectados com HIV, o que sugere que a questão da doação de órgãos de pessoas com HIV é complexa e envolve mais do que a simples revogação de portarias.",
+   "cited_sources": "[N3] Notícia de Folha de S.Paulo (Tue, 25 Feb 2025 08:00:00 GMT): \"Justiça começa julgar caso dos órgãos infectados com HIV no Rio - Folha de S.Paulo\""
+  },
+  {
+   "row_id": "S-C037-b-3",
+   "claim_id": "C037",
+   "claim": "Nísia Trindade revogou portarias que impediriam a doação de órgãos com HIV",
+   "system_verdict": "suspeito",
+   "reason": "A Agência Brasil informou em 16/10/2024 sobre um inquérito da Polícia Federal relacionado a transplantes com HIV, o que demonstra que há preocupações contínuas sobre a segurança dos transplantes de órgãos.",
+   "cited_sources": "[N10] Notícia de Agência Brasil (Wed, 16 Oct 2024 07:00:00 GMT): \"Polícia Federal abre inquérito para apurar transplantes com HIV no Rio - Agência Brasil\""
+  },
+  {
+   "row_id": "S-C087-b-1",
+   "claim_id": "C087",
+   "claim": "Hospital no Piauí cura pessoas da covid-19 e esvazia UTIs com uso de cloroquina",
+   "system_verdict": "suspeito",
+   "reason": "O Congresso em Foco noticiou em 16/02/2025 que uma ala do Ministério Público queria abastecer o SUS com cloroquina, uma droga que foi descartada pela OMS como tratamento eficaz para a covid-19.",
+   "cited_sources": "[N2] Notícia de Congresso em Foco (Sun, 16 Feb 2025 15:02:55 GMT): \"Ala do MP quer abastecer SUS de cloroquina, droga descartada pela OMS - Congresso em Foco\""
+  },
+  {
+   "row_id": "S-C087-b-2",
+   "claim_id": "C087",
+   "claim": "Hospital no Piauí cura pessoas da covid-19 e esvazia UTIs com uso de cloroquina",
+   "system_verdict": "suspeito",
+   "reason": "A revista Piauí publicou em 07/12/2021 uma matéria sobre as mortes associadas ao uso do chamado 'kit covid', que incluía a cloroquina, evidenciando a falta de eficácia e os riscos associados a esse tratamento.",
+   "cited_sources": "[N5] Notícia de revista piauí (Tue, 07 Dec 2021 08:00:00 GMT): \"NO RASTRO DAS MORTES DO KIT COVID - revista piauí\""
+  },
+  {
+   "row_id": "S-C087-b-3",
+   "claim_id": "C087",
+   "claim": "Hospital no Piauí cura pessoas da covid-19 e esvazia UTIs com uso de cloroquina",
+   "system_verdict": "suspeito",
+   "reason": "A revista Piauí também abordou em 30/09/2021 a questão da cloroquina, destacando a controvérsia e a falta de evidências científicas que sustentem seu uso no tratamento da covid-19.",
+   "cited_sources": "[N6] Notícia de revista piauí (Thu, 30 Sep 2021 07:00:00 GMT): \"A CHANTAGEM DA CLOROQUINA - revista piauí\""
+  },
+  {
+   "row_id": "S-C032-b-1",
+   "claim_id": "C032",
+   "claim": "Vacinados estão contraindo câncer e se tornando inférteis",
+   "system_verdict": "provavelmente_falso",
+   "reason": "A Agência Lupa noticiou em 02/07/2024 que a alegação de que a vacina contra HPV causa câncer e infertilidade é falsa, afirmando que não existem dados que comprovem essa relação.",
+   "cited_sources": "[N11] Notícia de Agência Lupa (Tue, 02 Jul 2024 07:00:00 GMT): \"Câncer e infertilidade: vacina contra HPV completa 10 anos no SUS e fakes ainda são um desafio - Agência Lupa\""
+  },
+  {
+   "row_id": "S-C032-b-2",
+   "claim_id": "C032",
+   "claim": "Vacinados estão contraindo câncer e se tornando inférteis",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O Estadão, em 12/05/2024, também desmentiu a ideia de que a vacina contra HPV cause esterilidade e menopausa precoce, reforçando a falta de evidências sobre esses efeitos adversos.",
+   "cited_sources": "[N12] Notícia de Estadão (Sun, 12 May 2024 07:00:00 GMT): \"É falso que vacina contra HPV cause esterilidade e menopausa precoce - Estadão\""
+  },
+  {
+   "row_id": "S-C068-b-1",
+   "claim_id": "C068",
+   "claim": "Bolsonaro tinha razão sobre origem do vírus da covid-19.",
+   "system_verdict": "suspeito",
+   "reason": "O Estadão noticiou em 06/08/2026 que médicos antivacina e apoiadores de Bolsonaro estão promovendo desinformação sobre a covid-19, mas não apresentaram evidências que confirmem a alegação sobre a origem do vírus.",
+   "cited_sources": "[N10] Notícia de Estadão (Thu, 06 Aug 2026 07:00:00 GMT): \"Médicos antivacina e apoiadores de Bolsonaro voltam a turbinar desinformação sobre covid - Estadão\""
+  },
+  {
+   "row_id": "S-C068-b-2",
+   "claim_id": "C068",
+   "claim": "Bolsonaro tinha razão sobre origem do vírus da covid-19.",
+   "system_verdict": "suspeito",
+   "reason": "A BBC reportou em 05/08/2026 que bolsonaristas estão explorando desinformação sobre a pandemia, mas não há confirmação de que Bolsonaro estivesse correto sobre a origem do vírus.",
+   "cited_sources": "[N12] Notícia de BBC (Wed, 05 Aug 2026 07:00:00 GMT): \"Covid: Por que Nikolas Ferreira e outros bolsonaristas voltaram a explorar desinformação sobre a pandemia às vésperas da eleição - BBC\""
+  },
+  {
+   "row_id": "S-C068-b-3",
+   "claim_id": "C068",
+   "claim": "Bolsonaro tinha razão sobre origem do vírus da covid-19.",
+   "system_verdict": "suspeito",
+   "reason": "O Coletivo Bereia, em 07/08/2026, destacou que políticos religiosos e apoiadores de Bolsonaro estão retomando mentiras sobre a covid-19, sem fornecer evidências que sustentem a alegação de que ele tinha razão sobre a origem do vírus.",
+   "cited_sources": "[N9] Notícia de Coletivo Bereia (Fri, 07 Aug 2026 07:00:00 GMT): \"Eleições 2026: Políticos religiosos e apoiadores retomam mentiras sobre covid-19 e vacinas em tempos de campanha eleitoral - Coletivo Bereia\""
+  },
+  {
+   "row_id": "S-C082-b-1",
+   "claim_id": "C082",
+   "claim": "AGORA! Trump visita Bolsonaro no hospital e levanta suspeitas sobre operação de inteligência global!",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O Estadão noticiou em 08/05/2025 que Trump não visitou Bolsonaro em hospital em Brasília, ao contrário do que foi alegado nas redes sociais.",
+   "cited_sources": "[F2] Checagem de Estadão (sem data) sobre a alegação: \"Trump visitou Bolsonaro no hospital em Brasília\" — classificação: Falso"
+  },
+  {
+   "row_id": "S-C082-b-2",
+   "claim_id": "C082",
+   "claim": "AGORA! Trump visita Bolsonaro no hospital e levanta suspeitas sobre operação de inteligência global!",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O Observador também checou a alegação em 26/05/2025 e concluiu que a informação estava errada, afirmando que Trump não esteve presente durante a internação de Bolsonaro.",
+   "cited_sources": "[F1] Checagem de Observador (2025-05-26) sobre a alegação: \"Quase ninguém soube da visita de Donald Trump a Bolsonaro, quando estava internado no hospital. Ficaram mais de duas horas conversando.\" — classificação: Errado"
+  },
+  {
+   "row_id": "S-C086-b-1",
+   "claim_id": "C086",
+   "claim": "Brasil comprou vacina contra a covid-19 banida em outros países",
+   "system_verdict": "suspeito",
+   "reason": "A Agência Lupa informou em 28/10/2025 que é falso que a Coronavac e Astrazeneca deixaram de ser comercializadas por ineficácia contra a Covid-19, o que sugere que as vacinas utilizadas no Brasil não foram banidas por razões de segurança ou eficácia.",
+   "cited_sources": "[N10] Notícia de Agência Lupa (Tue, 28 Oct 2025 07:00:00 GMT): \"É falso que Coronavac e Astrazeneca deixaram de ser comercializadas por ineficácia contra Covid-19 - Agência Lupa\""
+  },
+  {
+   "row_id": "S-C086-b-2",
+   "claim_id": "C086",
+   "claim": "Brasil comprou vacina contra a covid-19 banida em outros países",
+   "system_verdict": "suspeito",
+   "reason": "A Gazeta do Povo noticiou em 18/07/2025 que EUA e Europa suspenderam o uso de algumas vacinas, mas não especificou que essas vacinas foram adquiridas pelo Brasil, o que levanta dúvidas sobre a alegação.",
+   "cited_sources": "[N12] Notícia de Gazeta do Povo (Fri, 18 Jul 2025 07:00:00 GMT): \"EUA e Europa suspendem vacina usada no Brasil - Gazeta do Povo\""
+  },
+  {
+   "row_id": "S-C086-b-3",
+   "claim_id": "C086",
+   "claim": "Brasil comprou vacina contra a covid-19 banida em outros países",
+   "system_verdict": "suspeito",
+   "reason": "O G1 reportou em 27/11/2026 que o Brasil ainda aplica vacinas contra a covid-19, mas não menciona a compra de vacinas banidas, indicando que as vacinas em uso são aprovadas pelas autoridades brasileiras.",
+   "cited_sources": "[N1] Notícia de G1 (Fri, 27 Nov 2026 08:00:00 GMT): \"Covid-19 avança em 23 estados e no DF, e Brasil aplica apenas um terço do volume de vacinas distribuídas neste ano - G1\""
+  },
+  {
+   "row_id": "S-C073-b-1",
+   "claim_id": "C073",
+   "claim": "Fotos mostram a primeira-dama, Janja da Silva, grávida ao lado do presidente Lula",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O UOL Notícias noticiou em 02/02/2026 que as imagens de Janja grávida foram geradas por inteligência artificial, portanto, não representam uma realidade factual.",
+   "cited_sources": "[N12] Notícia de UOL Notícias (Mon, 02 Feb 2026 08:00:00 GMT): \"Imagens de Janja grávida foram criadas por inteligência artificial - UOL Notícias\""
+  },
+  {
+   "row_id": "S-C112-b-1",
+   "claim_id": "C112",
+   "claim": "Flávio Bolsonaro disse que vai privatizar o SUS, caso seja eleito presidente.",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O Estadão noticiou em 14/04/2026 que Flávio Bolsonaro não disse que irá privatizar o SUS se for eleito, classificando a alegação como falsa.",
+   "cited_sources": "[F2] Checagem de Estadão (sem data) sobre a alegação: \"Flávio Bolsonaro disse que irá privatizar o SUS no dia em que tomar posse como presidente da República\" — classificação: Falso"
+  },
+  {
+   "row_id": "S-C112-b-2",
+   "claim_id": "C112",
+   "claim": "Flávio Bolsonaro disse que vai privatizar o SUS, caso seja eleito presidente.",
+   "system_verdict": "provavelmente_falso",
+   "reason": "A AFP Checamos, em 17/04/2026, também verificou que Flávio Bolsonaro não apresentou proposta para privatizar o SUS, considerando a alegação falsa.",
+   "cited_sources": "[F1] Checagem de AFP Checamos (2026-04-17) sobre a alegação: \"Flávio Bolsonaro disse em Porto Alegre que irá privatizar o SUS no mesmo dia que tomar posse como presidente\" — classificação: Falso"
+  },
+  {
+   "row_id": "S-C112-b-3",
+   "claim_id": "C112",
+   "claim": "Flávio Bolsonaro disse que vai privatizar o SUS, caso seja eleito presidente.",
+   "system_verdict": "provavelmente_falso",
+   "reason": "O UOL Notícias, em data desconhecida, confirmou que Flávio Bolsonaro não disse que privatizaria o SUS se fosse eleito, classificando a alegação como falsa.",
+   "cited_sources": "[F3] Checagem de UOL Notícias (sem data) sobre a alegação: \"Flávio Bolsonaro diz: \"O Sistema Único de Saúde (SUS) será privatizado no mesmo dia em que eu tomar posse\"\" — classificação: Falso"
+  },
+  {
+   "row_id": "S-C014-b-1",
+   "claim_id": "C014",
+   "claim": "A Anvisa mandou recolher produtos da marca Ypê com base em acusações sem provas e por motivação política, já que diretores da empresa doaram R$ 1 milhão para a campanha de Jair Bolsonaro em 2022.",
+   "system_verdict": "suspeito",
+   "reason": "O G1 noticiou em 09/10/2026 que o Ministério Público de SP arquivou investigação sobre produtos da Ypê, indicando que não havia provas suficientes para sustentar acusações contra a empresa.",
+   "cited_sources": "[N4] Notícia de G1 (Fri, 09 Oct 2026 07:00:00 GMT): \"Ministério Público de SP arquiva investigação sobre produtos da Ypê após suspensão de lotes - G1\"\n[N5] Notícia de CNN Brasil (Fri, 09 Oct 2026 07:00:00 GMT): \"MP arquiva investigação sobre suspensão de produtos de fabricação da Ypê - CNN Brasil\""
+  },
+  {
+   "row_id": "S-C014-b-2",
+   "claim_id": "C014",
+   "claim": "A Anvisa mandou recolher produtos da marca Ypê com base em acusações sem provas e por motivação política, já que diretores da empresa doaram R$ 1 milhão para a campanha de Jair Bolsonaro em 2022.",
+   "system_verdict": "suspeito",
+   "reason": "A Anvisa liberou parcialmente a comercialização de produtos Ypê em 17/10/2026, o que sugere que as restrições não foram baseadas em motivação política, mas em questões de segurança.",
+   "cited_sources": "[N2] Notícia de ASSERJ (Sat, 17 Oct 2026 13:34:46 GMT): \"Anvisa libera parcialmente a comercialização de produtos Ypê - ASSERJ\""
+  },
+  {
+   "row_id": "S-C014-b-3",
+   "claim_id": "C014",
+   "claim": "A Anvisa mandou recolher produtos da marca Ypê com base em acusações sem provas e por motivação política, já que diretores da empresa doaram R$ 1 milhão para a campanha de Jair Bolsonaro em 2022.",
+   "system_verdict": "suspeito",
+   "reason": "A Anvisa manteve restrições a produtos da Ypê em 16/10/2026, mas isso foi relacionado a questões de segurança alimentar e não a doações políticas, conforme reportado pelo Poder360.",
+   "cited_sources": "[N3] Notícia de Poder360 (Fri, 16 Oct 2026 07:00:00 GMT): \"Anvisa mantém restrições a produtos da marca Ypê - Poder360\""
+  },
+  {
+   "row_id": "S-C033-b-1",
+   "claim_id": "C033",
+   "claim": "Mpox é um efeito colateral da vacina contra a covid-19",
+   "system_verdict": "provavelmente_falso",
+   "reason": "A AFP checou a alegação em 31/10/2024 e concluiu que Mpox não é um efeito colateral da vacina contra a covid-19.",
+   "cited_sources": "[F1] Checagem de AFP Checamos (2024-10-31) sobre a alegação: \"A OMS admitiu que a varíola dos macacos é um efeito colateral das vacinas contra a covid-19\" — classificação: Falso"
+  },
+  {
+   "row_id": "S-C033-b-2",
+   "claim_id": "C033",
+   "claim": "Mpox é um efeito colateral da vacina contra a covid-19",
+   "system_verdict": "provavelmente_falso",
+   "reason": "Aos Fatos também verificou a afirmação em 27/08/2024, classificando-a como falsa, afirmando que Mpox não é uma reação adversa das vacinas contra a Covid-19.",
+   "cited_sources": "[F3] Checagem de Aos Fatos (2024-08-27) sobre a alegação: \"Mpox é uma reação adversa das vacinas contra a Covid-19\" — classificação: falso"
+  },
+  {
+   "row_id": "S-C033-b-3",
+   "claim_id": "C033",
+   "claim": "Mpox é um efeito colateral da vacina contra a covid-19",
+   "system_verdict": "provavelmente_falso",
+   "reason": "Além disso, a mesma agência desmentiu a alegação de que a vacina da AstraZeneca causava Mpox em 19/08/2024, reforçando a inexistência de ligação entre a vacina e a doença.",
+   "cited_sources": "[F5] Checagem de Aos Fatos (2024-08-19) sobre a alegação: \"Surto de monkeypox teve origem nas vacinas contra a Covid-19 da AstraZeneca, que usou adenovírus de chimpanzé em sua composição\" — classificação: falso"
+  },
+  {
+   "row_id": "S-C011-b-1",
+   "claim_id": "C011",
+   "claim": "Livro comprova danos e efeitos colaterais da vacina da Pfizer",
+   "system_verdict": "suspeito",
+   "reason": "O Estadão noticiou em 25/02/2025 que o livro 'Pfizer Papers' contém dados distorcidos sobre os efeitos colaterais da vacina contra covid.",
+   "cited_sources": "[N6] Notícia de Estadão (Tue, 25 Feb 2025 08:00:00 GMT): \"‘Pfizer Papers’: livro contém dados distorcidos sobre efeitos colaterais de vacina contra covid - Estadão\""
+  },
+  {
+   "row_id": "S-C011-b-2",
+   "claim_id": "C011",
+   "claim": "Livro comprova danos e efeitos colaterais da vacina da Pfizer",
+   "system_verdict": "suspeito",
+   "reason": "A Gazeta do Povo, em 19/03/2025, abordou o escândalo relacionado ao livro de Naomi Wolf, que também levanta questões sobre a veracidade das alegações sobre a vacina.",
+   "cited_sources": "[N5] Notícia de Gazeta do Povo (Wed, 19 Mar 2025 07:00:00 GMT): \"Naomi Wolf e o escândalo da vacina - Gazeta do Povo\""
+  },
+  {
+   "row_id": "S-C058-b-1",
+   "claim_id": "C058",
+   "claim": "Post diz que “surto de dengue no Brasil aumenta em 400% após os mosquitos OGM [geneticamente modificados] de Bill Gates serem liberados propositalmente”. O texto cita o “Programa Mundial de Mosquitos da ONU” e um “plano para liberar bilhões de mosquitos geneticamente editados no Brasil durante um período de 10 anos”.",
+   "system_verdict": "suspeito",
+   "reason": "A CNN Brasil noticiou em 15/12/2026 que o Brasil está enfrentando um aumento nos casos de dengue, mas não mencionou a liberação de mosquitos geneticamente modificados como causa.",
+   "cited_sources": "[N2] Notícia de CNN Brasil (Tue, 15 Dec 2026 08:00:21 GMT): \"Dengue em 2027: o alerta do El Niño e como está a vacinação no Brasil - CNN Brasil\""
+  },
+  {
+   "row_id": "S-C058-b-2",
+   "claim_id": "C058",
+   "claim": "Post diz que “surto de dengue no Brasil aumenta em 400% após os mosquitos OGM [geneticamente modificados] de Bill Gates serem liberados propositalmente”. O texto cita o “Programa Mundial de Mosquitos da ONU” e um “plano para liberar bilhões de mosquitos geneticamente editados no Brasil durante um período de 10 anos”.",
+   "system_verdict": "suspeito",
+   "reason": "O GLOBO reportou em 07/12/2026 que o Brasil soma 1,4 milhão de casos de dengue em 2026, mas não atribuiu esse aumento à liberação de mosquitos OGM.",
+   "cited_sources": "[N7] Notícia de O GLOBO (Mon, 07 Dec 2026 08:00:00 GMT): \"Efeito El Niño: OMS faz alerta global para risco de dengue; Brasil soma 1,4 milhão de casos em 2026 - O GLOBO\""
+  },
+  {
+   "row_id": "S-C058-b-3",
+   "claim_id": "C058",
+   "claim": "Post diz que “surto de dengue no Brasil aumenta em 400% após os mosquitos OGM [geneticamente modificados] de Bill Gates serem liberados propositalmente”. O texto cita o “Programa Mundial de Mosquitos da ONU” e um “plano para liberar bilhões de mosquitos geneticamente editados no Brasil durante um período de 10 anos”.",
+   "system_verdict": "suspeito",
+   "reason": "A REDE BRASIL DE TELEVISÃO informou em 02/12/2026 que o Brasil concentra 45% dos casos de dengue registrados no mundo, mas não fez referência a mosquitos geneticamente modificados.",
+   "cited_sources": "[N9] Notícia de REDE BRASIL DE TELEVISÃO (Wed, 02 Dec 2026 20:01:40 GMT): \"Brasil concentra 45% dos casos de dengue registrados no mundo, aponta estudo - REDE BRASIL DE TELEVISÃO\""
+  },
+  {
+   "row_id": "S-C058-b-4",
+   "claim_id": "C058",
+   "claim": "Post diz que “surto de dengue no Brasil aumenta em 400% após os mosquitos OGM [geneticamente modificados] de Bill Gates serem liberados propositalmente”. O texto cita o “Programa Mundial de Mosquitos da ONU” e um “plano para liberar bilhões de mosquitos geneticamente editados no Brasil durante um período de 10 anos”.",
+   "system_verdict": "suspeito",
+   "reason": "O SBT News, em 02/12/2026, também destacou que o Brasil concentra metade dos casos de dengue, mas não relacionou isso à liberação de mosquitos OGM.",
+   "cited_sources": "[N11] Notícia de SBT News (Wed, 02 Dec 2026 08:00:00 GMT): \"Dengue aumenta no mundo e Brasil concentra metade dos casos - SBT News\""
+  }
+ ]
+}
