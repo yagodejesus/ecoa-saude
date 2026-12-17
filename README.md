@@ -155,7 +155,9 @@ Without SMTP, the password reset link is printed in the server log.
 claims rated by Brazilian fact-checkers, checked with and without the agency's own review among the evidence;
 accuracy, coverage, macro-F1, results by topic and by evidence level, retrieval, times, tokens and costs; and the
 annotation of evidence relevance and source support by two annotators
-([eval/annotation-guide.md](eval/annotation-guide.md)).
+([eval/annotation-guide.md](eval/annotation-guide.md)). On 120 held-out claims, v1.1.0 matched the agencies'
+rating for 75.0% of the claims (57.5% with the agency's review withheld); the per-claim outputs are in
+[eval/results/](eval/results/) and the main results in [eval/README.md](eval/README.md#6-results-of-v110).
 
 ### Demo data
 
@@ -335,7 +337,9 @@ execução.
 ### Avaliação
 
 O [eval/README.md](eval/README.md) descreve a avaliação relatada no artigo, e o
-[eval/annotation-guide.md](eval/annotation-guide.md) traz o guia de anotação.
+[eval/annotation-guide.md](eval/annotation-guide.md) traz o guia de anotação. Em 120 alegações reservadas para
+teste, a v1.1.0 coincidiu com a classificação das agências em 75,0% delas (57,5% sem a checagem da própria
+agência entre as evidências); os resultados por alegação estão em [eval/results/](eval/results/).
 
 ### Dados de demonstração
 
