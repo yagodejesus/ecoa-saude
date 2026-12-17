@@ -688,6 +688,27 @@ async function searchFactChecks(query, trace = null) {
   } catch(e) { console.error("Fact Check API:", e.message); if (trace) trace.sourceErrors.push("factcheck"); return []; }
 }
 
+// v1.1.0: a consulta curta e a própria alegação (frase) são buscadas em paralelo na Fact Check Tools API:
+// as duas juntas acham mais checagens da mesma alegação. Ordem: as achadas pelas duas, depois as da frase, depois as da consulta.
+async function searchFactChecksBoth(query, claim, trace = null) {
+  const q2 = shortQuery(claim, 30);
+  const second = Boolean(q2) && q2.toLowerCase() !== String(query || "").trim().toLowerCase();
+  const t1 = newTrace(), t2 = newTrace();
+  const [a, b] = await Promise.all([searchFactChecks(query, t1), second ? searchFactChecks(q2, t2) : Promise.resolve([])]);
+  const failed = t1.sourceErrors.length > 0 && (!second || t2.sourceErrors.length > 0);
+  if (trace && failed) trace.sourceErrors.push("factcheck");
+  const key = (fc) => normUrl(fc.reviews?.[0]?.url) || String(fc.text || "").toLowerCase();
+  const inA = new Set(a.map(key)), inB = new Set(b.map(key));
+  const seen = new Set(), both = [], onlyB = [], onlyA = [];
+  for (const fc of [...b, ...a]) {
+    const k = key(fc);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    (inA.has(k) && inB.has(k) ? both : inB.has(k) ? onlyB : onlyA).push(fc);
+  }
+  return [...both, ...onlyB, ...onlyA];
+}
+
 async function fetchNewsRss(query, days) {
   const encoded = encodeURIComponent(query);
   const url = `${CONFIG.NEWS_RSS_URL}?q=${encoded}&hl=pt-BR&gl=BR&ceid=BR:pt-419`;
@@ -1018,12 +1039,13 @@ CONSULTA PESQUISADA: ${claimQuery||"não informada"}
 TEMA DINÂMICO (evento em andamento): ${isDynamic?"SIM — priorize as notícias mais recentes sobre checagens antigas":"não"}
 
 ═══ DEFINIÇÃO DOS VEREDITOS ═══
-- provavelmente_falso: as evidências abaixo contradizem a alegação (checagens desmentem esta alegação ou uma equivalente, ou fontes confiáveis mostram fatos incompatíveis com ela)
-- suspeito: segundo as evidências abaixo, a alegação distorce, exagera ou tira de contexto um fato, ou as evidências são parcialmente contrárias
+- provavelmente_falso: as evidências abaixo mostram que a alegação é falsa (checagens a classificam, ou uma equivalente, como falsa, ou fontes confiáveis mostram fatos incompatíveis com ela)
+- suspeito: as evidências abaixo mostram que a alegação é enganosa: distorce, exagera, tira de contexto ou mistura fatos verdadeiros e falsos
 - nao_verificado: as evidências abaixo não bastam para confirmar nem negar a alegação. A ausência de cobertura não é evidência de falsidade.
 - provavelmente_verdadeiro: fontes confiáveis e independentes, entre as evidências abaixo, confirmam a alegação
 
 Todos os itens abaixo foram considerados relevantes para a alegação ("mesma alegação" ou "relacionada").
+Quando uma agência checou a mesma alegação, siga a classificação dela: "falso" → provavelmente_falso; "enganoso", "distorcido", "exagerado", "impreciso", "sem contexto", "fora de contexto" ou "não é bem assim" → suspeito; "verdadeiro" → provavelmente_verdadeiro. Se as agências discordarem, diga isso nos motivos e escolha suspeito.
 
 ═══ FORMATO DA RESPOSTA (JSON) ═══
 {
@@ -1081,9 +1103,9 @@ ${ev.recentNewsText}`,
 // Se o modelo não gerar a consulta, só as primeiras palavras vão para a busca (nunca a mensagem inteira)
 function shortQuery(t, n = 8) { return String(t || "").replace(/\s+/g, " ").trim().split(" ").slice(0, n).join(" "); }
 
-async function retrieveEvidence(query, trace, exclude = null) {
+async function retrieveEvidence(query, trace, exclude = null, claim = "") {
   const t = Date.now();
-  let [factChecks, recentNews] = await Promise.all([searchFactChecks(query, trace), searchRecentNews(query, trace)]);
+  let [factChecks, recentNews] = await Promise.all([searchFactChecksBoth(query, claim, trace), searchRecentNews(query, trace)]);
   trace.timings.retrievalMs = Date.now() - t;
   let blindRemoved = 0, blindRemovedNews = 0;
   if (exclude) {
@@ -1101,7 +1123,7 @@ async function analyzeText(text, opts = {}) {
     return { status:"needs_clarification", inputType:"texto", claimText: ci.claim, clarification: ci.clarification, originalText: text, meta: traceMeta(trace) };
   }
   const query = ci.query||shortQuery(text);
-  const { factChecks, recentNews, blindRemoved, blindRemovedNews } = await retrieveEvidence(query, trace, opts.exclude);
+  const { factChecks, recentNews, blindRemoved, blindRemovedNews } = await retrieveEvidence(query, trace, opts.exclude, ci.claim);
   const result = await classifyContent({ contentText:`Texto:\n${text}\n\nAlegação:\n${ci.claim||"não identificada"}`, claimText: ci.claim || text, factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(text), trace });
   return { status:"ok", inputType:"texto", ...result, claimText: ci.claim, extractionAmbiguous: ci.ambiguous, claimQuery:query, factChecks, recentNews, ...(opts.exclude ? { blindRemoved, blindRemovedNews } : {}), meta: traceMeta(trace) };
 }
@@ -1111,7 +1133,7 @@ async function analyzeLink(url, opts = {}) {
   const text = `URL: ${page.url}\nTítulo: ${page.title}\nDescrição: ${page.description}\nConteúdo:\n${page.bodyText}`;
   const ci = await buildClaimQuery(text, [], trace);
   const query = ci.query||shortQuery(page.title)||getSourceDomain(url);
-  const { factChecks, recentNews, blindRemoved, blindRemovedNews } = await retrieveEvidence(query, trace, opts.exclude);
+  const { factChecks, recentNews, blindRemoved, blindRemovedNews } = await retrieveEvidence(query, trace, opts.exclude, ci.claim);
   const result = await classifyContent({ contentText:`${text}\n\nAlegação:\n${ci.claim||"não identificada"}`, claimText: ci.claim || page.title, factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(text), trace });
   return { status:"ok", inputType:"link", ...result, page, claimText: ci.claim, claimQuery:query, factChecks, recentNews, ...(opts.exclude ? { blindRemoved, blindRemovedNews } : {}), meta: traceMeta(trace) };
 }
@@ -1128,7 +1150,7 @@ async function analyzeImage(imagePath, caption="") {
   const b64 = await imageToBase64(imagePath);
   const ci = await buildClaimQuery(`Legenda: ${caption||"sem legenda"}`, [b64], trace);
   const query = ci.query||shortQuery(caption)||"imagem";
-  const { factChecks, recentNews } = await retrieveEvidence(query, trace);
+  const { factChecks, recentNews } = await retrieveEvidence(query, trace, null, ci.claim);
   const result = await classifyContent({ contentText:`Legenda: ${caption||"sem legenda"}\n\nAlegação:\n${ci.claim||"não identificada"}`, claimText: ci.claim || caption, images:[b64], factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(caption), trace });
   return { status:"ok", inputType:"imagem", ...result, claimText: ci.claim, claimQuery:query, factChecks, recentNews, heatmapBase64, ...(mediaScreening ? { mediaScreening } : {}), meta: traceMeta(trace) };
 }
@@ -1198,7 +1220,7 @@ async function analyzeVideo(videoPath, caption="") {
       console.log("[Vídeo] FFmpeg não disponível. Retornando análise básica.");
       const ctx = `Legenda: ${caption||"sem legenda"}\nTranscrição: indisponível (ffmpeg não instalado)`;
       const query = caption||"video";
-      const { factChecks, recentNews } = await retrieveEvidence(query, trace);
+      const { factChecks, recentNews } = await retrieveEvidence(query, trace, null, ci.claim);
       const result = await classifyContent({ contentText:`${ctx}\n\nAlegação: não identificada`, claimText: caption, images:[], factChecks, recentNews, claimQuery:query, isDynamic:isDynamicClaim(ctx), trace });
       return { 
         status:"ok",
@@ -1225,7 +1247,7 @@ async function analyzeVideo(videoPath, caption="") {
     const ctx=`Legenda: ${caption||"sem legenda"}\nTranscrição: ${transcript||"indisponível"}`;
     const ci = await buildClaimQuery(ctx, frameBase64s, trace);
     const query = ci.query||shortQuery(caption)||shortQuery(transcript)||"video";
-    const { factChecks, recentNews } = await retrieveEvidence(query, trace);
+    const { factChecks, recentNews } = await retrieveEvidence(query, trace, null, ci.claim);
     const result = await classifyContent({ contentText:`${ctx}\n\nAlegação:\n${ci.claim||"não identificada"}`, claimText: ci.claim || caption, images:frameBase64s, factChecks, recentNews, claimQuery:query, isDynamic:ci.isDynamic||isDynamicClaim(ctx), trace });
     return { status:"ok", inputType:"video", ...result, claimText: ci.claim, transcript, claimQuery:query, factChecks, recentNews, framesAnalyzed: framePaths.length, ...(frameAnalyses.length ? { frameAnalyses } : {}), frameBase64s, ffmpegAvailable: true, meta: traceMeta(trace) };
   } finally { await cleanup(framesDir); await cleanup(audioPath); }

@@ -14,6 +14,11 @@ Changes made in response to the peer review of the article on Ecoa Saúde.
   are recognised.
 - The prompt no longer treats missing coverage as a warning sign: without relevant evidence the verdict is
   "not verified".
+- The Fact Check Tools API is searched with both the short query and the claim itself, which finds more reviews
+  of the same claim.
+- When an agency checked the same claim, the verdict follows its rating: misleading, distorted, exaggerated or
+  out-of-context ratings lead to "suspicious", not "probably false".
+- For ambiguous messages, the proposed claim is the most likely reading of the message, never a comment on it.
 - The confidence percentage was removed. The report describes the evidence instead (fact-check of this claim,
   fact-checks of similar claims, news only, insufficient evidence), shows the checked claim, cites the sources of
   each reason and lists only the items judged relevant, with the number of hidden items.
@@ -46,7 +51,8 @@ Changes made in response to the peer review of the article on Ecoa Saúde.
 - Evaluation harness (`lib/evaluation.js`, `eval/`): claim set from Brazilian fact-checkers, full and blind
   conditions, metrics, annotation sample, agreement between annotators, and media evaluation on labelled images.
 - Live-services check (`npm run check:live`, `/api/eval/live-check`).
-- A claim set can be copied to a new tag (`fromTag`), to run the same claims again.
+- A claim set can be copied to a new tag (`fromTag`), to run the same claims again, and a new set can leave out
+  the claims of earlier sets (`excludeTags`), to draw a held-out test set.
 - Tests extended to the new behaviour (`npm test`). `/health` returns the version.
 
 ### Fixed
