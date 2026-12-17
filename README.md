@@ -23,12 +23,14 @@ prompts are in Brazilian Portuguese.
 2. **Retrieval.** The server searches the [Google Fact Check Tools API](https://developers.google.com/fact-check/tools/api)
    (ClaimReview records of fact-checking agencies, `pt-BR`) and Google News (RSS, Brazil). For links, the page
    text is extracted with Cheerio.
-3. **Verdict.** A second model call receives the claim and the first 8 fact-checks and 12 news items, each with
-   an identifier (F1…F8, N1…N12). It labels every item as *same claim*, *related* or *irrelevant*, and writes a
-   verdict and reasons; each reason lists the identifiers of the items that support it.
-4. **Checks on the answer.** Citations to unknown or irrelevant items are dropped. A verdict other than *not
-   verified* that cites no relevant item is changed to *not verified* (the model's original answer is kept for
-   research). Missing coverage is not treated as evidence that a claim is false.
+3. **Relevance.** A second model call receives the claim and the first 8 fact-checks and 12 news items, each
+   with an identifier (F1…F8, N1…N12), and labels every item as *same claim*, *related* or *irrelevant*. Items
+   judged irrelevant, or left without a label, go no further. If no relevant item remains, the answer is *not
+   verified* and no verdict is requested: missing coverage is not treated as evidence that a claim is false.
+4. **Verdict.** A third call receives only the relevant items and writes a verdict and reasons; each reason lists
+   the identifiers of the items that support it.
+5. **Checks on the answer.** Citations to unknown items are dropped. A verdict other than *not verified* that
+   cites no relevant item is changed to *not verified* (the model's original answer is kept for research).
 5. **Report.** The interface shows the verdict, the claim that was checked, a description of the evidence
    instead of a confidence percentage (there is a fact-check of this claim; there are fact-checks of similar
    claims; there is only news on the subject; insufficient evidence), the reasons with their sources and only the items judged relevant
@@ -138,8 +140,8 @@ Without SMTP, the password reset link is printed in the server log.
 ### Tests and checks
 
 - `npm test` runs the automated tests ([test/](test)) against simulated versions of the language model, the
-  Fact Check Tools API and the news feed: accounts and consent, text checks with source citations, the guard
-  against verdicts without relevant evidence, the clarification step, repeated checks, model failures, image
+  Fact Check Tools API and the news feed: accounts and consent, text checks with source citations, relevance
+  labels written in different forms, the guard against verdicts without relevant evidence, the clarification step, repeated checks, model failures, image
   checks without AI labels, the evaluation harness and the research log (which must not contain message text).
   No API keys or network access are needed; GitHub Actions runs them on every push.
 - `npm run check:live` checks the real services with the keys in `.env` (model, Fact Check Tools API, news feed
@@ -236,14 +238,16 @@ O servidor é uma aplicação Node.js/Express ([app.js](app.js), com a avaliaç�
 2. **Busca.** O servidor consulta a [Google Fact Check Tools API](https://developers.google.com/fact-check/tools/api)
    (registros ClaimReview das agências de checagem, `pt-BR`) e o Google Notícias (RSS, Brasil). Em links, o texto
    da página é extraído com Cheerio.
-3. **Veredito.** Uma segunda chamada ao modelo recebe a alegação e as 8 primeiras checagens e 12 notícias, cada
-   uma com um identificador (F1…F8, N1…N12). Ele classifica cada item como *mesma alegação*, *relacionada* ou
-   *irrelevante* e escreve o veredito e os motivos; cada motivo lista os identificadores dos itens que o
-   sustentam.
-4. **Verificações da resposta.** Citações a itens desconhecidos ou irrelevantes são descartadas. Um veredito
-   diferente de *não verificado* que não cite nenhum item relevante vira *não verificado* (a resposta original
-   do modelo fica guardada para pesquisa). A falta de cobertura não é tratada como evidência de que a alegação
-   seja falsa.
+3. **Relevância.** Uma segunda chamada ao modelo recebe a alegação e as 8 primeiras checagens e 12 notícias, cada
+   uma com um identificador (F1…F8, N1…N12), e classifica cada item como *mesma alegação*, *relacionada* ou
+   *irrelevante*. Itens irrelevantes, ou sem rótulo, não seguem adiante. Se nenhum item relevante sobrar, a
+   resposta é *não verificado* e nenhum veredito é pedido: a falta de cobertura não é tratada como evidência de
+   que a alegação seja falsa.
+4. **Veredito.** Uma terceira chamada recebe só os itens relevantes e escreve o veredito e os motivos; cada motivo
+   lista os identificadores dos itens que o sustentam.
+5. **Verificações da resposta.** Citações a itens desconhecidos são descartadas. Um veredito diferente de *não
+   verificado* que não cite nenhum item relevante vira *não verificado* (a resposta original do modelo fica
+   guardada para pesquisa).
 5. **Relatório.** A interface mostra o veredito, a alegação verificada, uma descrição das evidências no lugar de
    um percentual de confiança ("Há checagem desta alegação", "Há checagens de alegações parecidas", "Há só
    notícias sobre o tema" ou "Evidência insuficiente"), os motivos com suas fontes e só os itens considerados relevantes (com o número de

@@ -34,15 +34,19 @@ function llmAnswer(prompt) {
       return { claim: "A vacina da gripe pode causar gripe.", query: "vacina gripe causa gripe", is_dynamic: false,
         ambiguous: true, clarification: "Você quer saber se a vacina da gripe pode causar gripe?" };
     }
-    return { claim: "Chá de alho com limão cura a gripe em um dia.", query: "chá de alho gripe", is_dynamic: false,
-      ambiguous: false, clarification: "" };
+    // test markers travel in the claim, so that the next steps can see them
+    const claim = /TESTE/.test(content) ? content : "Chá de alho com limão cura a gripe em um dia.";
+    return { claim, query: "chá de alho gripe", is_dynamic: false, ambiguous: false, clarification: "" };
+  }
+  // Relevance of the retrieved items (ids and labels written loosely on purpose, to test the parser)
+  if (prompt.includes("ALEGAÇÃO A VERIFICAR")) {
+    if (prompt.includes("IRRELEVANTE-TESTE")) return { F1: "irrelevante", N1: "Irrelevante" };
+    return { "[F1]": "Mesma alegação", N1: "relacionada" };
   }
   // Verdict
-  if (prompt.includes("IRRELEVANTE-TESTE")) {
+  if (prompt.includes("SEM-CITACAO-TESTE")) {
     return { verdict: "provavelmente_falso", summary: "Resumo simulado.",
-      reasons: [{ text: "Motivo que cita uma fonte sem relação.", sources: ["F1"] }],
-      reply: "Conclusão simulada.",
-      evidence: [{ id: "F1", relevance: "irrelevante" }, { id: "N1", relevance: "irrelevante" }] };
+      reasons: [{ text: "Motivo sem fonte indicada.", sources: [] }], reply: "Conclusão simulada." };
   }
   const hasF1 = prompt.includes("[F1]");
   return {
@@ -50,11 +54,9 @@ function llmAnswer(prompt) {
     summary: "Resposta simulada para o teste.",
     reasons: hasF1
       ? [{ text: "A Agência Exemplo classificou a alegação como falsa em 02/11/2026 (fonte simulada).", sources: ["F1", "X9"] },
-         { text: "O Jornal Exemplo publicou em 02/11/2026 o que é mito sobre a gripe (fonte simulada).", sources: ["N1"] }]
-      : [{ text: "Nenhuma fonte trata desta alegação.", sources: [] }],
-    reply: "Conclusão simulada para o teste.",
-    evidence: hasF1 ? [{ id: "F1", relevance: "mesma_alegacao" }, { id: "N1", relevance: "relacionada" }]
-                    : [{ id: "N1", relevance: "relacionada" }]
+         { text: "O Jornal Exemplo publicou em 02/11/2026 o que é mito sobre a gripe (fonte simulada).", sources: ["[N1]"] }]
+      : [{ text: "As notícias encontradas não confirmam nem negam a alegação.", sources: ["N1"] }],
+    reply: "Conclusão simulada para o teste."
   };
 }
 
@@ -252,16 +254,27 @@ test("text check: verdict, evidence description, citations and relevance", async
   assert.equal(j.factChecks[0].relevance, "mesma_alegacao");
   assert.equal(j.news[0].relevance, "relacionada");
   assert.equal(typeof j.meta.timings.totalMs, "number");
-  assert.equal(j.meta.llmCalls, 2);
-  assert.equal(j.meta.usage.promptTokens, 1800);
+  assert.deepEqual(j.reasonsDetailed[1].sources, ["N1"], "source ids written as [N1] must be read");
+  assert.equal(j.meta.llmCalls, 3, "extraction, relevance and verdict");
+  assert.equal(j.meta.usage.promptTokens, 2700);
 });
 
-test("a verdict without a relevant cited source becomes 'not verified'", async () => {
+test("without relevant evidence no verdict is requested from the model", async () => {
   const r = await api("POST", "/api/verify", { content: "IRRELEVANTE-TESTE: chá de alho cura a gripe?" });
   assert.equal(r.status, 200, r.text);
   assert.equal(r.json.verdict, "nao_verificado");
-  assert.equal(r.json.downgraded, true);
+  assert.equal(r.json.downgraded, false);
   assert.equal(r.json.evidence.level, "insuficiente");
+  assert.equal(r.json.factChecks[0].relevance, "irrelevante");
+  assert.equal(r.json.meta.llmCalls, 2, "extraction and relevance only");
+});
+
+test("a verdict that cites no relevant source becomes 'not verified'", async () => {
+  const r = await api("POST", "/api/verify", { content: "SEM-CITACAO-TESTE: chá de alho cura a gripe?" });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.verdict, "nao_verificado");
+  assert.equal(r.json.downgraded, true);
+  assert.equal(r.json.evidence.level, "checagem_da_alegacao");
 });
 
 test("an ambiguous message asks for confirmation before checking", async () => {
@@ -362,8 +375,12 @@ test("evaluation harness: claim set, two conditions, metrics and annotation samp
   assert.equal(full.overall.confusion.false.false, 1);          // garlic tea: relayed fact-check
   assert.equal(blind.overall.confusion.false.abstain, 1);       // same claim without its fact-check: not verified
   assert.ok(blind.retrieval.blindRemovedFactChecks >= 1);
-  assert.equal(full.performance.promptTokens.mean, 1800);
+  assert.equal(full.performance.promptTokens.mean, 2700);
   assert.equal(typeof full.performance.totalMs.median, "number");
+
+  r = await api("POST", "/api/eval/dataset", { tag: "t2", fromTag: "t1" }, { token: adminToken });
+  assert.equal(r.status, 201, r.text);
+  assert.equal(r.json.items, 3);
 
   r = await api("GET", "/api/eval/annotation/t1?claims=4", null, { token: adminToken });
   assert.equal(r.status, 200, r.text);
