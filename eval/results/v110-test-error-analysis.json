@@ -93,6 +93,26 @@
      "C108",
      "C118"
     ]
+   },
+   "attribution": {
+    "reasonsWithSources": 270,
+    "outletNamed": 245,
+    "outletMatches": 244,
+    "ratingStated": 58,
+    "ratingMatches": 58,
+    "newsDated": 111,
+    "newsDateMatches": 111,
+    "mismatches": [
+     {
+      "itemId": "C108",
+      "kind": "outlet",
+      "named": [
+       "folha"
+      ],
+      "cited": [],
+      "reason": "Artigos recentes, como o publicado na Folha de S.Paulo, reforçam que a ideia de que máscaras aumentaram mortes não tem fundamento, com especialistas refutando essa associação (Folha de S.Paulo, 06/01/"
+     }
+    ]
    }
   },
   "blind": {
@@ -195,6 +215,28 @@
     ],
     "false->misleading@checagens_relacionadas": [
      "C067"
+    ]
+   },
+   "attribution": {
+    "reasonsWithSources": 256,
+    "outletNamed": 209,
+    "outletMatches": 208,
+    "ratingStated": 20,
+    "ratingMatches": 20,
+    "newsDated": 173,
+    "newsDateMatches": 173,
+    "mismatches": [
+     {
+      "itemId": "C097",
+      "kind": "outlet",
+      "named": [
+       "lupa"
+      ],
+      "cited": [
+       "observador"
+      ],
+      "reason": "A Agência Lupa noticiou em 24/10/2022 que a afirmação de que a vacina da Pfizer não foi testada para impedir a transmissão do Covid-19 é falsa, pois a vacina passou por rigorosos testes clínicos antes"
+     }
     ]
    }
   }

@@ -90,6 +90,16 @@
     "false->misleading@checagem_da_alegacao": [
      "C040"
     ]
+   },
+   "attribution": {
+    "reasonsWithSources": 264,
+    "outletNamed": 220,
+    "outletMatches": 220,
+    "ratingStated": 44,
+    "ratingMatches": 44,
+    "newsDated": 98,
+    "newsDateMatches": 98,
+    "mismatches": []
    }
   },
   "blind": {
@@ -205,6 +215,44 @@
     ],
     "false->misleading@checagens_relacionadas": [
      "C093"
+    ]
+   },
+   "attribution": {
+    "reasonsWithSources": 248,
+    "outletNamed": 182,
+    "outletMatches": 180,
+    "ratingStated": 23,
+    "ratingMatches": 23,
+    "newsDated": 167,
+    "newsDateMatches": 166,
+    "mismatches": [
+     {
+      "itemId": "C002",
+      "kind": "outlet",
+      "named": [
+       "comprova"
+      ],
+      "cited": [
+       "cnn"
+      ],
+      "reason": "O Comprova verificou que a porcentagem de pessoas recuperadas da covid-19 se mostra estável, contradizendo a alegação de que o número de curados quase duplicou após a adoção do protocolo da cloroquina"
+     },
+     {
+      "itemId": "C002",
+      "kind": "date",
+      "reason": "O Comprova verificou que a porcentagem de pessoas recuperadas da covid-19 se mostra estável, contradizendo a alegação de que o número de curados quase duplicou após a adoção do protocolo da cloroquina"
+     },
+     {
+      "itemId": "C050",
+      "kind": "outlet",
+      "named": [
+       "observador"
+      ],
+      "cited": [
+       "comprova"
+      ],
+      "reason": "O Observador também desmentiu a afirmação de que a ivermectina teria 70% de eficácia contra a Covid-19, considerando-a errada (Observador, 30/08/2026)."
+     }
     ]
    }
   }
