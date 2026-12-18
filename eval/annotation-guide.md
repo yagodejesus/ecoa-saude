@@ -5,13 +5,15 @@ of the annotators and of the material).*
 
 Você vai avaliar o material que a Ecoa Saúde usou para checar alegações de saúde. São três planilhas. Faça a
 anotação **sozinho(a)**: não converse com a outra pessoa anotadora sobre os itens até que as duas terminem.
+**Não use ferramentas de IA** (ChatGPT, Claude, Gemini ou outras) para decidir os rótulos nem para escrever as
+observações: a anotação serve justamente para comparar o que um modelo de linguagem fez com o julgamento de pessoas.
 
 As planilhas não mostram o que o sistema achou de cada item. Julgue **só pelo texto que aparece na planilha**
 (alegação checada, classificação, manchete, veículo e data). Não abra os links e não use o que você sabe sobre o
 assunto: o sistema também só viu esse texto. Se ficar em dúvida, escolha a opção que parecer melhor e escreva a
 dúvida na coluna `notes`.
 
-Tempo estimado: cerca de 2 horas no total.
+Tempo estimado: de 2 a 3 horas no total.
 
 ## 1. Escopo (planilha `scope`)
 

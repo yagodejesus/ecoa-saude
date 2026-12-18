@@ -71,9 +71,10 @@ writes four sheets:
 - `support`: every reason that cites a source, with the text of the cited items;
 - `key`: the system's own labels, kept apart so that the annotators do not see them.
 
-Two annotators fill in the sheets independently, following [annotation-guide.md](annotation-guide.md).
-`node eval/kappa.js <key.csv> <dirA> <dirB>` computes Cohen's kappa for each sheet and compares the system's
-relevance labels and citations with the items both annotators agreed on.
+Two annotators who did not develop the software fill in the sheets independently and without AI assistance,
+following [annotation-guide.md](annotation-guide.md). `node eval/kappa.js <key.csv> <dirA> <dirB>` computes
+Cohen's kappa for each sheet and compares the system's relevance labels and citations with the items both
+annotators agreed on. For v1.1.0 this annotation has not been done yet; the sample is in `results/`.
 
 ## 5. Media screening
 
@@ -97,7 +98,7 @@ The runs reported in the article were made on 17 December 2026 through the deplo
 | `v110-test-dataset.json` | Held-out test set: 120 claims (60 rated false, 60 misleading), with the agency's review, rating, reference label and topic |
 | `v110-test-runs.jsonl` | One line per check (120 claims × 2 conditions): verdict, evidence level, retrieved items with their relevance labels, reasons with the sources they cite, times, tokens and service failures |
 | `v110-test-metrics.json` | The metrics of section 3 |
-| `v110-test-error-analysis.json` | `node eval/error-analysis.js v110-test`: label given to the claim's own review, citations, errors by type, agreement between agencies and use of the rating rule |
+| `v110-test-error-analysis.json` | `node eval/error-analysis.js v110-test`: label given to the claim's own review, citations, errors by type, agreement between agencies, use of the rating rule and attribution of the reasons (outlet, rating and date checked against the cited items) |
 | `v110-test-annotation-sample.json`, `v110-test-annotation-key.json` | The 30-claim annotation sample and the system's labels for it |
 | `v110-dev-*` | The same for the development set, checked again with v1.1.0 |
 | `v110c-dev-metrics-before-final-fixes.json` | The development set before the last two fixes |
@@ -114,11 +115,16 @@ Main results on the test set:
 | Accuracy with only relevant news | 34.6% (26 claims) | 57.4% (54 claims) |
 | Not verified for lack of relevant evidence | 4 claims | 15 claims |
 | Claim's own review retrieved | 77 of 120 (64%) | removed |
+| Reasons naming an outlet that matches a cited item | 244 of 245 | 208 of 209 |
+| Reasons stating a fact-check's rating correctly | 58 of 58 | 20 of 20 |
+| Reasons based on news whose dates match the cited items | 111 of 111 | 173 of 173 |
 | Median time per check (90th percentile) | 8.3 s (9.7 s) | 8.3 s (9.7 s) |
 | Mean cost per check at gpt-4o-mini prices | US$0.0008 | US$0.0008 |
 
 The test set has no claim rated true (agencies seldom rate health rumours true), so it cannot show how often
-true claims are called false. The annotation results will be added here when both annotators have finished.
+true claims are called false. The attribution check compares only what a reason says about its sources with the
+cited items; whether the content of each reason follows from its sources needs the human annotation of section 4,
+which has not been done for v1.1.0.
 
 ## Live services
 
