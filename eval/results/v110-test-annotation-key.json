@@ -1,0 +1,1229 @@
+{
+ "tag": "v110-test",
+ "key": [
+  {
+   "row_id": "R-C023-f-F1",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C023-f-N4",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C023-f-N7",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C023-f-N6",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C023-f-N3",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C023-f-1",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 2
+  },
+  {
+   "row_id": "R-C027-f-N1",
+   "condition": "full",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C027-f-F1",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C027-f-1",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 2
+  },
+  {
+   "row_id": "R-C093-f-F1",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C093-f-F3",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C093-f-N7",
+   "condition": "full",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C093-f-N9",
+   "condition": "full",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C093-f-N5",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C093-f-1",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C093-f-2",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C093-f-3",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C093-f-4",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C006-f-F1",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C006-f-F4",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C006-f-F3",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C006-f-N1",
+   "condition": "full",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C006-f-N7",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C006-f-1",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C006-f-2",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C006-f-3",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C097-f-F1",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C097-f-N6",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C097-f-N7",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C097-f-N1",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C097-f-N4",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C097-f-1",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C097-f-2",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C002-f-F1",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C002-f-N11",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C002-f-N10",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C002-f-N2",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C002-f-N8",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C002-f-1",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C036-f-N3",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C036-f-F1",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C036-f-N8",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C036-f-N6",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C036-f-N12",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C036-f-1",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 2
+  },
+  {
+   "row_id": "R-C016-f-F1",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C016-f-F2",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C016-f-N7",
+   "condition": "full",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C016-f-N10",
+   "condition": "full",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C016-f-N12",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C016-f-1",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C016-f-2",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C003-f-N10",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C003-f-N8",
+   "condition": "full",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C003-f-N11",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C003-f-N9",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C003-f-N2",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C003-f-1",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C003-f-2",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C003-f-3",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C003-f-4",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C003-f-5",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C083-f-N1",
+   "condition": "full",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C083-f-F1",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C083-f-N6",
+   "condition": "full",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C083-f-N7",
+   "condition": "full",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C083-f-N11",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C083-f-1",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C083-f-2",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C083-f-3",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C054-f-N9",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C054-f-N10",
+   "condition": "full",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C054-f-F1",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C054-f-N8",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C054-f-N6",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C054-f-1",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 2
+  },
+  {
+   "row_id": "S-C054-f-2",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C103-f-F1",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C103-f-F3",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C103-f-N12",
+   "condition": "full",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C103-f-N1",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C103-f-N3",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C103-f-1",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C103-f-2",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C066-f-F1",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C066-f-N7",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C066-f-N11",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C066-f-N12",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C066-f-N5",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C066-f-1",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C060-f-N5",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C060-f-F1",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C060-f-F5",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C060-f-F2",
+   "condition": "full",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C060-f-N11",
+   "condition": "full",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C060-f-1",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C060-f-2",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 2
+  },
+  {
+   "row_id": "S-C060-f-3",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 2
+  },
+  {
+   "row_id": "S-C060-f-4",
+   "condition": "full",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C041-b-N8",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C041-b-N11",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C041-b-N9",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C041-b-N12",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C041-b-N2",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C041-b-1",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C041-b-2",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C041-b-3",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C037-b-N3",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C037-b-N10",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C037-b-N11",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C037-b-N6",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C037-b-N7",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C037-b-1",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C037-b-2",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C037-b-3",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C087-b-N5",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C087-b-N6",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C087-b-N2",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C087-b-N3",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C087-b-N7",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C087-b-1",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C087-b-2",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C087-b-3",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C032-b-N12",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C032-b-N11",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C032-b-N3",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C032-b-N8",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C032-b-N7",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C032-b-1",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C032-b-2",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C068-b-N10",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C068-b-N9",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C068-b-N12",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C068-b-N8",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C068-b-N7",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C068-b-1",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C068-b-2",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C068-b-3",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C082-b-F2",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C082-b-F1",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C082-b-N11",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C082-b-N3",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C082-b-N12",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C082-b-1",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C082-b-2",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C086-b-N10",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C086-b-N12",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C086-b-N1",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C086-b-N7",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C086-b-N6",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C086-b-1",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C086-b-2",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C086-b-3",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C073-b-N12",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C073-b-N5",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C073-b-N9",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C073-b-N4",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C073-b-N1",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C073-b-1",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C025-b-N9",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C025-b-N2",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C025-b-N1",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C025-b-N11",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C025-b-N3",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C112-b-F2",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C112-b-F3",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C112-b-F1",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C112-b-N8",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C112-b-N1",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C112-b-1",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C112-b-2",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C112-b-3",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C014-b-N5",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C014-b-N3",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C014-b-N4",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C014-b-N2",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C014-b-F2",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C014-b-1",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 2
+  },
+  {
+   "row_id": "S-C014-b-2",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C014-b-3",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C033-b-F5",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C033-b-F1",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C033-b-F3",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C033-b-N1",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C033-b-N6",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C033-b-1",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C033-b-2",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C033-b-3",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C011-b-N5",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C011-b-N6",
+   "condition": "blind",
+   "system_relevance": "mesma_alegacao",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C011-b-N11",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C011-b-N12",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 0
+  },
+  {
+   "row_id": "R-C011-b-N7",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C011-b-1",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C011-b-2",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C058-b-N11",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C058-b-N9",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C058-b-N7",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C058-b-N2",
+   "condition": "blind",
+   "system_relevance": "relacionada",
+   "cited": 1
+  },
+  {
+   "row_id": "R-C058-b-N4",
+   "condition": "blind",
+   "system_relevance": "irrelevante",
+   "cited": 0
+  },
+  {
+   "row_id": "S-C058-b-1",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C058-b-2",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C058-b-3",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  },
+  {
+   "row_id": "S-C058-b-4",
+   "condition": "blind",
+   "system_relevance": "",
+   "cited": 1
+  }
+ ]
+}

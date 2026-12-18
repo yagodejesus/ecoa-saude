@@ -1,0 +1,202 @@
+{
+ "tag": "v110-test",
+ "items": 120,
+ "conditions": {
+  "full": {
+   "runs": 120,
+   "referenceFactCheck": {
+    "retrieved": 77,
+    "labels": {
+     "mesma_alegacao": 77
+    },
+    "correctWhenRetrieved": 71,
+    "notRetrieved": 43,
+    "correctWhenNotRetrieved": 19,
+    "notRetrievedButOtherSameClaimCheck": 13,
+    "notRetrievedAndNoFactCheck": 26,
+    "accuracyWhenRetrieved": 0.922,
+    "accuracyWhenNotRetrieved": 0.442
+   },
+   "citations": {
+    "reasons": 274,
+    "reasonsWithoutSource": 4,
+    "cited": 293,
+    "citedNotKept": 0,
+    "citedUnknown": 0
+   },
+   "errors": {
+    "misleading->false@noticias": 7,
+    "misleading->false@checagem_da_alegacao": 7,
+    "false->misleading@noticias": 5,
+    "misleading->abstain@insuficiente": 2,
+    "false->misleading@checagem_da_alegacao": 2,
+    "false->abstain@insuficiente": 2,
+    "misleading->abstain@noticias": 2,
+    "false->abstain@noticias": 2,
+    "misleading->true@noticias": 1
+   },
+   "sameClaimChecks": {
+    "claims": 90,
+    "agenciesAgree": 79,
+    "agenciesDisagree": 11,
+    "verdictFollowsRule": 81,
+    "ruleMatchesReference": 82,
+    "errors": 9,
+    "errorsWithDisagreement": 4,
+    "errorsAgainstRule": 5,
+    "errorsFollowingRule": 4,
+    "verdictFollowsRuleShare": 0.9,
+    "ruleMatchesReferenceShare": 0.911
+   },
+   "examples": {
+    "misleading->abstain@insuficiente": [
+     "C001",
+     "C109"
+    ],
+    "misleading->false@noticias": [
+     "C004",
+     "C003",
+     "C014",
+     "C018",
+     "C028"
+    ],
+    "misleading->true@noticias": [
+     "C008"
+    ],
+    "false->misleading@checagem_da_alegacao": [
+     "C017",
+     "C056"
+    ],
+    "false->abstain@insuficiente": [
+     "C021",
+     "C057"
+    ],
+    "misleading->abstain@noticias": [
+     "C025",
+     "C071"
+    ],
+    "false->misleading@noticias": [
+     "C030",
+     "C037",
+     "C055",
+     "C058",
+     "C078"
+    ],
+    "false->abstain@noticias": [
+     "C040",
+     "C076"
+    ],
+    "misleading->false@checagem_da_alegacao": [
+     "C094",
+     "C096",
+     "C097",
+     "C108",
+     "C118"
+    ]
+   }
+  },
+  "blind": {
+   "runs": 120,
+   "referenceFactCheck": {
+    "retrieved": 0,
+    "labels": {},
+    "correctWhenRetrieved": 0,
+    "notRetrieved": 120,
+    "correctWhenNotRetrieved": 69,
+    "notRetrievedButOtherSameClaimCheck": 49,
+    "notRetrievedAndNoFactCheck": 65,
+    "accuracyWhenRetrieved": null,
+    "accuracyWhenNotRetrieved": 0.575
+   },
+   "citations": {
+    "reasons": 271,
+    "reasonsWithoutSource": 15,
+    "cited": 275,
+    "citedNotKept": 0,
+    "citedUnknown": 0
+   },
+   "errors": {
+    "false->misleading@noticias": 10,
+    "misleading->false@checagem_da_alegacao": 9,
+    "misleading->abstain@insuficiente": 8,
+    "false->abstain@insuficiente": 7,
+    "misleading->false@noticias": 7,
+    "false->misleading@checagem_da_alegacao": 3,
+    "misleading->abstain@noticias": 3,
+    "false->abstain@noticias": 2,
+    "misleading->true@noticias": 1,
+    "false->misleading@checagens_relacionadas": 1
+   },
+   "sameClaimChecks": {
+    "claims": 49,
+    "agenciesAgree": 43,
+    "agenciesDisagree": 6,
+    "verdictFollowsRule": 43,
+    "ruleMatchesReference": 36,
+    "errors": 12,
+    "errorsWithDisagreement": 1,
+    "errorsAgainstRule": 2,
+    "errorsFollowingRule": 9,
+    "verdictFollowsRuleShare": 0.878,
+    "ruleMatchesReferenceShare": 0.735
+   },
+   "examples": {
+    "misleading->abstain@insuficiente": [
+     "C001",
+     "C004",
+     "C024",
+     "C066",
+     "C072"
+    ],
+    "false->abstain@insuficiente": [
+     "C002",
+     "C076",
+     "C078",
+     "C079",
+     "C080"
+    ],
+    "misleading->false@noticias": [
+     "C003",
+     "C035",
+     "C036",
+     "C038",
+     "C044"
+    ],
+    "misleading->true@noticias": [
+     "C008"
+    ],
+    "false->misleading@noticias": [
+     "C009",
+     "C026",
+     "C030",
+     "C037",
+     "C046"
+    ],
+    "false->misleading@checagem_da_alegacao": [
+     "C013",
+     "C092",
+     "C103"
+    ],
+    "misleading->abstain@noticias": [
+     "C025",
+     "C061",
+     "C071"
+    ],
+    "false->abstain@noticias": [
+     "C040",
+     "C056"
+    ],
+    "misleading->false@checagem_da_alegacao": [
+     "C049",
+     "C096",
+     "C097",
+     "C102",
+     "C108"
+    ],
+    "false->misleading@checagens_relacionadas": [
+     "C067"
+    ]
+   }
+  }
+ }
+}
