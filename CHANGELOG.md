@@ -54,8 +54,9 @@ Changes made in response to the peer review of the article on Ecoa Saúde.
 - A claim set can be copied to a new tag (`fromTag`), to run the same claims again, and a new set can leave out
   the claims of earlier sets (`excludeTags`), to draw a held-out test set.
 - Tests extended to the new behaviour (`npm test`). `/health` returns the version.
-- Error analysis from the saved runs (`node eval/error-analysis.js <tag>`), and the results of the evaluation
-  reported in the article (`eval/results/v110-*`).
+- Error analysis from the saved runs (`node eval/error-analysis.js <tag>`), including an automatic check of what
+  each reason says about its sources (outlet, rating, date), and the results of the evaluation reported in the
+  article (`eval/results/v110-*`).
 
 ### Fixed
 

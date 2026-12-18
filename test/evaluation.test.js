@@ -98,3 +98,25 @@ test("metrics: accuracy, abstention, macro-F1, guard and evidence levels", () =>
   assert.ok(Math.abs(m.performance.costPerCheckUSD.mean - 0.00021) < 1e-9);
   assert.equal(m.errors.length, 2);
 });
+
+test("attribution check: outlet, stated rating and news date of each reason", () => {
+  const { checkAttribution, outletsIn, attributedRatings } = require("../eval/error-analysis");
+  assert.deepEqual([...outletsIn("O Estadão noticiou que...")], ["estadao"]);
+  assert.deepEqual([...outletsIn("chá de folha de mamão")], []);
+  assert.deepEqual([...attributedRatings("O Estadão classificou a postagem como enganosa.")], ["misleading"]);
+  assert.deepEqual([...attributedRatings("O vídeo foi editado, segundo a agência.")], []);
+  const res = {
+    factChecks: [{ id: "F1", reviews: [{ publisher: "Estadão", rating: "Enganoso", url: "https://www.estadao.com.br/estadao-verifica/x" }] }],
+    news: [{ id: "N1", source: "G1", title: "Vacina contra gripe é liberada - G1", date: "Fri, 30 Oct 2026 07:00:00 GMT" }],
+    reasons: [
+      { text: "O Estadão desmentiu o estudo, classificando essa informação como falsa.", sources: ["F1"] }, // wrong rating
+      { text: "O G1 noticiou em 30/10/2026 que a vacina foi liberada.", sources: ["N1"] },                  // right outlet and date
+      { text: "A Folha de S.Paulo informou que a vacina é segura.", sources: ["N1"] },                     // wrong outlet
+    ],
+  };
+  const acc = { reasonsWithSources: 0, outletNamed: 0, outletMatches: 0, ratingStated: 0, ratingMatches: 0, newsDated: 0, newsDateMatches: 0 };
+  const bad = [];
+  checkAttribution(res, acc, bad, "T1");
+  assert.deepEqual(acc, { reasonsWithSources: 3, outletNamed: 3, outletMatches: 2, ratingStated: 1, ratingMatches: 0, newsDated: 1, newsDateMatches: 1 });
+  assert.deepEqual(bad.map((b) => b.kind).sort(), ["outlet", "rating"]);
+});
